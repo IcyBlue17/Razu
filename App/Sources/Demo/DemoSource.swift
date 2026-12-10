@@ -4,8 +4,7 @@ import RazuCore
 /// A pretend source with fixed songs, playlists and recommendations, used with `-RazuDemo YES`
 /// so screenshots and UI tests run without accounts or a network.
 final class DemoSource: PlaylistProviding, Searching, StreamResolving, RecommendationProviding, TrendingSearchProviding,
-    LyricsProviding
-{
+    LyricsProviding {
     let source: Source
     let capabilities: SourceCapabilities = [.playlists, .search, .lyrics]
     private let catalog: DemoCatalog
@@ -132,8 +131,12 @@ struct DemoCatalog: Sendable {
     func tracks(for kind: SourceKind) -> [RemoteTrack] {
         Self.songs.enumerated().compactMap { index, song in
             // NetEase has everything; Apple Music has most; local has a few lossless files.
-            if kind == .appleMusic, index % 4 == 3 { return nil }
-            if kind == .local, index % 3 != 0 { return nil }
+            if kind == .appleMusic, index % 4 == 3 {
+                return nil
+            }
+            if kind == .local, index % 3 != 0 {
+                return nil
+            }
             return RemoteTrack(
                 remoteID: "\(kind.rawValue)-\(index)",
                 title: song.title,

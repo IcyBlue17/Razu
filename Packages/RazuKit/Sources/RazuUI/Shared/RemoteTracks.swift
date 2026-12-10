@@ -8,9 +8,11 @@ import RazuLibrary
 enum RemoteTracks {
     static func rows(_ remote: [RemoteTrack], from sourceID: Source.ID, store: LibraryStore) async throws -> [TrackRow] {
         var rows: [TrackRow] = []
+        var seen: Set<Track.ID> = []
         for track in remote {
             let variant = try await store.ingest(track, from: sourceID)
-            guard let saved = try await store.track(variant.trackID) else { continue }
+            // A list can name the same song twice; rows are keyed by track, so keep one.
+            guard seen.insert(variant.trackID).inserted, let saved = try await store.track(variant.trackID) else { continue }
             let variants = try await store.variants(of: saved.id)
             rows.append(TrackRow(LibraryTrack(track: saved, variants: variants)))
         }

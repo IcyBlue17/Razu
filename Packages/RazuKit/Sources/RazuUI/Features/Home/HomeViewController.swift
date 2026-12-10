@@ -141,7 +141,9 @@ final class HomeViewController: UICollectionViewController {
             }
             var shelves: [(Int, Shelf)] = []
             for await (index, shelf) in group {
-                if let shelf { shelves.append((index, shelf)) }
+                if let shelf {
+                    shelves.append((index, shelf))
+                }
             }
             return shelves.sorted { $0.0 < $1.0 }.map(\.1)
         }

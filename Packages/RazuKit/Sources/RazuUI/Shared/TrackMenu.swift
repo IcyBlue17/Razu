@@ -29,7 +29,9 @@ struct TrackMenu {
         return UIMenu(children: sections)
     }
 
-    private var quality: QualityPreference { context.preferences.streamingQuality }
+    private var quality: QualityPreference {
+        context.preferences.streamingQuality
+    }
 
     private var candidates: [TrackVariant] {
         row.candidates(sources: sources, policy: playlist?.sourcePolicy, quality: quality)
@@ -42,13 +44,16 @@ struct TrackMenu {
     // MARK: Icons row
 
     private func quickActions() -> UIMenu {
-        let item = row.queueItem(sources: sources, policy: playlist?.sourcePolicy, quality: quality)
+        // Each tap makes a fresh queue item: menus outlive a single use, and queue ids must be unique.
+        let makeItem = { [row, sources, playlist, quality] in
+            row.queueItem(sources: sources, policy: playlist?.sourcePolicy, quality: quality)
+        }
         let player = context.player
         let playNext = UIAction(title: "下一首播放", image: UIImage(systemName: "text.line.first.and.arrowtriangle.forward")) { _ in
-            player.playNext([item])
+            player.playNext([makeItem()])
         }
         let enqueue = UIAction(title: "加入队列", image: UIImage(systemName: "text.line.last.and.arrowtriangle.forward")) { _ in
-            player.append([item])
+            player.append([makeItem()])
         }
         let like = UIAction(
             title: row.track.isLiked ? "取消喜欢" : "喜欢",
@@ -121,7 +126,9 @@ struct TrackMenu {
                         try? await store.pin(variant.id, for: entry.id)
                     } else {
                         try? await store.setPreferredVariant(variant.id, for: row.track.id)
-                        if let entry = row.entry { try? await store.pin(nil, for: entry.id) }
+                        if let entry = row.entry {
+                            try? await store.pin(nil, for: entry.id)
+                        }
                     }
                 }
             }
@@ -162,7 +169,9 @@ struct TrackMenu {
         let action = UIAction(title: "查看专辑", image: UIImage(systemName: "square.stack")) { [row, showAlbum] _ in
             showAlbum?(row.track)
         }
-        if row.track.album == nil || showAlbum == nil { action.attributes = .disabled }
+        if row.track.album == nil || showAlbum == nil {
+            action.attributes = .disabled
+        }
         return action
     }
 
@@ -170,7 +179,9 @@ struct TrackMenu {
         let action = UIAction(title: "查看艺人", image: UIImage(systemName: "music.mic")) { [row, showArtist] _ in
             showArtist?(row.track)
         }
-        if showArtist == nil { action.attributes = .disabled }
+        if showArtist == nil {
+            action.attributes = .disabled
+        }
         return action
     }
 

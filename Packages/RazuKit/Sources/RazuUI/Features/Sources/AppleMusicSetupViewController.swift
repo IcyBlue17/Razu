@@ -67,7 +67,9 @@ final class AppleMusicSetupViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        if indexPath.section == 1 { return tokenCell }
+        if indexPath.section == 1 {
+            return tokenCell
+        }
         if indexPath.row == 1 {
             return .action(status == .denied ? "在「设置」里允许访问" : "允许访问 Apple Music", symbol: "applelogo")
         }
@@ -108,7 +110,9 @@ final class AppleMusicSetupViewController: UITableViewController {
             do {
                 try await context.store.save(source)
                 self.source = source
-                if !token.isEmpty { try await saveTokens(token, for: source) }
+                if !token.isEmpty {
+                    try await saveTokens(token, for: source)
+                }
                 await context.sourcesDidChange()
                 dismiss(animated: true)
             } catch {

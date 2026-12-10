@@ -64,6 +64,8 @@ final class ProgressControl: UIControl {
     private func scrubbing() {
         isScrubbing = true
         showTimes(elapsed: TimeInterval(slider.value))
+        // VoiceOver adjusts the value without any touches, so commit right away.
+        if !slider.isTracking { endScrub() }
     }
 
     private func endScrub() {

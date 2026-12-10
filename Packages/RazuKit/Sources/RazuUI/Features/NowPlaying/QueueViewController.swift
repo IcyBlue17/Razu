@@ -130,7 +130,7 @@ final class QueueViewController: UITableViewController {
         player.moveUpcoming(item.id, to: to.row)
     }
 
-    // Rows stay in reorder mode, so removal lives in the long-press menu.
+    /// Rows stay in reorder mode, so removal lives in the long-press menu.
     override func tableView(
         _ tableView: UITableView,
         contextMenuConfigurationForRowAt indexPath: IndexPath,

@@ -23,9 +23,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let root = RootViewController(context: environment.context)
             window.rootViewController = root
             Task {
-                if isDemo { await environment.seedDemo(empty: defaults.bool(forKey: "RazuDemoEmpty")) }
+                if isDemo {
+                    await environment.seedDemo(empty: defaults.bool(forKey: "RazuDemoEmpty"))
+                }
                 await environment.start()
-                if let screen = defaults.string(forKey: "RazuScreen") { root.open(screen: screen) }
+                if let screen = defaults.string(forKey: "RazuScreen") {
+                    root.open(screen: screen)
+                }
             }
         } catch {
             window.rootViewController = StartupFailureViewController(error: error)

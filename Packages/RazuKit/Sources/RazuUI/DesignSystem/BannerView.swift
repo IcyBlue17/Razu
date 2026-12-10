@@ -29,7 +29,9 @@ final class BannerView: UIView {
             configuration.title = title
             let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
                 content.action?()
-                if let self { onDismiss(self) }
+                if let self {
+                    onDismiss(self)
+                }
             })
             button.setContentHuggingPriority(.required, for: .horizontal)
             views.append(button)

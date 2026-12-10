@@ -73,7 +73,14 @@ final class MiniPlayerView: UIView {
         super.layoutSubviews()
         let current = player.queue.current
         titleLabel.text = current?.track.title ?? "未在播放"
-        artistLabel.text = current?.track.artist
+        // Spec §7: say in place when a song can't play on any source.
+        if case .failed = player.state {
+            artistLabel.text = "这首歌在所有来源都放不了"
+            artistLabel.textColor = .systemOrange
+        } else {
+            artistLabel.text = current?.track.artist
+            artistLabel.textColor = .secondaryLabel
+        }
         artistLabel.isHidden = current == nil
         artwork.setArtwork(player.currentVariant?.artworkURL ?? current?.candidates.lazy.compactMap(\.artworkURL).first)
         let isPlaying = player.state == .playing || player.state == .loading

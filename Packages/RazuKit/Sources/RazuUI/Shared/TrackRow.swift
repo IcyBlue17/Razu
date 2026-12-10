@@ -11,12 +11,18 @@ struct TrackRow: Identifiable, Hashable {
     /// Present when the row belongs to a playlist.
     var entry: PlaylistEntry?
 
-    var id: String { entry?.id.rawValue ?? track.id.rawValue }
+    var id: String {
+        entry?.id.rawValue ?? track.id.rawValue
+    }
 
     /// The row's pin, else the song's app-wide preference.
-    var pin: TrackVariant.ID? { entry?.pinnedVariantID ?? track.preferredVariantID }
+    var pin: TrackVariant.ID? {
+        entry?.pinnedVariantID ?? track.preferredVariantID
+    }
 
-    var artworkURL: URL? { variants.lazy.compactMap(\.artworkURL).first }
+    var artworkURL: URL? {
+        variants.lazy.compactMap(\.artworkURL).first
+    }
 
     init(_ item: PlaylistItem) {
         track = item.track

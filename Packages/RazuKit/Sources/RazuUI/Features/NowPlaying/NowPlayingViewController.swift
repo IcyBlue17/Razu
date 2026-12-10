@@ -26,7 +26,10 @@ final class NowPlayingViewController: UIViewController {
     }
 
     private let context: AppContext
-    private var player: PlayerController { context.player }
+    private var player: PlayerController {
+        context.player
+    }
+
     private(set) var mode = Mode.cover
 
     // Cover mode
@@ -48,6 +51,7 @@ final class NowPlayingViewController: UIViewController {
 
     // Segments mode
     private let segmentsMode = UIView()
+    private let compactHeader = UIStackView()
     private let compactArtwork = ArtworkView(cornerRadius: Theme.Radius.miniArtwork)
     private let compactTitle = UILabel()
     private let compactArtist = UILabel()
@@ -92,9 +96,11 @@ final class NowPlayingViewController: UIViewController {
         let swipeUp = UISwipeGestureRecognizer(target: self, action: #selector(swipedUp))
         swipeUp.direction = .up
         coverMode.addGestureRecognizer(swipeUp)
+        // Only the compact header pulls back to the cover, so lyric scrolling and queue
+        // reordering never fight the page gesture.
         let swipeDown = UISwipeGestureRecognizer(target: self, action: #selector(swipedDown))
         swipeDown.direction = .down
-        segmentsMode.addGestureRecognizer(swipeDown)
+        compactHeader.addGestureRecognizer(swipeDown)
         applyMode(animated: false)
     }
 
@@ -203,7 +209,10 @@ final class NowPlayingViewController: UIViewController {
 
         let titles = UIStackView(arrangedSubviews: [compactTitle, compactArtist])
         titles.axis = .vertical
-        let header = UIStackView(arrangedSubviews: [compactArtwork, titles, compactPlay])
+        let header = compactHeader
+        for view in [compactArtwork, titles, compactPlay] {
+            header.addArrangedSubview(view)
+        }
         header.spacing = Theme.Spacing.medium
         header.alignment = .center
         header.isUserInteractionEnabled = true
@@ -271,7 +280,11 @@ final class NowPlayingViewController: UIViewController {
         segmentsMode.isUserInteractionEnabled = !isCover
         coverMode.accessibilityElementsHidden = !isCover
         segmentsMode.accessibilityElementsHidden = isCover
-        if animated { Theme.animate(changes) } else { changes() }
+        if animated {
+            Theme.animate(changes)
+        } else {
+            changes()
+        }
     }
 
     private func show(_ segment: Segment) {
@@ -291,11 +304,15 @@ final class NowPlayingViewController: UIViewController {
         pageContainer.addSubview(page.view)
         page.view.pinEdges(to: pageContainer)
         page.didMove(toParent: self)
-        if segment == .queue { queue.reload() }
+        if segment == .queue {
+            queue.reload()
+        }
     }
 
     private func makeInfo() -> UIViewController {
-        if let info { return info }
+        if let info {
+            return info
+        }
         guard let current = player.queue.current else { return UIViewController() }
         let row = TrackRow(LibraryTrackAdapter.make(current))
         let controller = TrackInfoViewController(row: row, sources: [])
@@ -309,7 +326,9 @@ final class NowPlayingViewController: UIViewController {
             refreshed.loadViewIfNeeded()
             refreshed.tableView.backgroundColor = .clear
             info = refreshed
-            if segmentedControl.selectedSegmentIndex == Segment.info.rawValue { show(.info) }
+            if segmentedControl.selectedSegmentIndex == Segment.info.rawValue {
+                show(.info)
+            }
         }
         return controller
     }
@@ -341,7 +360,9 @@ final class NowPlayingViewController: UIViewController {
 
     private func trackChanged(_ item: QueueItem?, variant: TrackVariant?) {
         info = nil
-        if segmentedControl.selectedSegmentIndex == Segment.info.rawValue { show(.info) }
+        if segmentedControl.selectedSegmentIndex == Segment.info.rawValue {
+            show(.info)
+        }
         loadLyrics(for: variant)
         isLiked = item?.track.isLiked ?? false
         updateLikeButton()

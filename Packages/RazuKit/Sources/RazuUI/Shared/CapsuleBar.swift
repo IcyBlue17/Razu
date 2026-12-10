@@ -30,7 +30,9 @@ final class CapsuleBar: UICollectionReusableView {
     func configure(titles: [String], selected: Int, onSelect: @escaping (Int) -> Void) {
         self.onSelect = onSelect
         if stack.arrangedSubviews.count != titles.count {
-            for view in stack.arrangedSubviews { view.removeFromSuperview() }
+            for view in stack.arrangedSubviews {
+                view.removeFromSuperview()
+            }
             for index in titles.indices {
                 let button = UIButton(primaryAction: UIAction { [weak self] _ in
                     self?.select(index)

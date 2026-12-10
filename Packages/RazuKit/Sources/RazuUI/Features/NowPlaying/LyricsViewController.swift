@@ -61,7 +61,7 @@ final class LyricsViewController: UITableViewController {
         guard case let .lyrics(lyrics) = content, let index = lyrics.lineIndex(at: time), index != currentLine else { return }
         let previous = currentLine
         currentLine = index
-        let rows = [previous, index].compactMap { $0 }.map { IndexPath(row: $0, section: 0) }
+        let rows = [previous, index].compactMap(\.self).map { IndexPath(row: $0, section: 0) }
         UIView.performWithoutAnimation { tableView.reloadRows(at: rows, with: .none) }
         guard Date.now.timeIntervalSince(lastManualScroll) > 3 else { return }
         Theme.animate { [tableView] in
@@ -74,7 +74,9 @@ final class LyricsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        if case let .lyrics(lyrics) = content { return lyrics.lines.count }
+        if case let .lyrics(lyrics) = content {
+            return lyrics.lines.count
+        }
         return 0
     }
 
@@ -92,8 +94,7 @@ final class LyricsViewController: UITableViewController {
         configuration.secondaryTextProperties.color = UIColor.white.withAlphaComponent(isCurrent ? 0.75 : 0.25)
         configuration.textToSecondaryTextVerticalPadding = 4
         configuration.directionalLayoutMargins = .init(top: 10, leading: 24, bottom: 10, trailing: 24)
-        configuration.textProperties.alignment = line.isSecondaryVoice ? .trailing : .natural
-        configuration.secondaryTextProperties.alignment = configuration.textProperties.alignment
+        configuration.directionalLayoutMargins.leading += line.isSecondaryVoice ? 32 : 0
         cell.contentConfiguration = configuration
         cell.backgroundColor = .clear
         cell.selectionStyle = .none

@@ -41,13 +41,10 @@ struct CoverPalette: Equatable {
                 format: .RGBA8,
                 colorSpace: CGColorSpaceCreateDeviceRGB()
             )
-            let colors = (0 ..< 3).map { index in
-                UIColor(
-                    red: CGFloat(pixels[index * 4]) / 255,
-                    green: CGFloat(pixels[index * 4 + 1]) / 255,
-                    blue: CGFloat(pixels[index * 4 + 2]) / 255,
-                    alpha: 1
-                )
+            let channels = pixels.map { CGFloat($0) / 255 }
+            let colors: [UIColor] = (0 ..< 3).map { index -> UIColor in
+                let offset = index * 4
+                return UIColor(red: channels[offset], green: channels[offset + 1], blue: channels[offset + 2], alpha: 1)
             }
             return CoverPalette.make(from: colors)
         }.value
@@ -64,7 +61,9 @@ struct CoverPalette: Equatable {
             accent = accent.lightened(by: 0.08)
             attempts += 1
         }
-        if accent.contrastRatio(with: base) < 4.5 { accent = .white }
+        if accent.contrastRatio(with: base) < 4.5 {
+            accent = .white
+        }
         return CoverPalette(colors: backgrounds, accent: accent)
     }
 }
@@ -76,7 +75,9 @@ extension UIColor {
         return (h, s, b, a)
     }
 
-    var saturation: CGFloat { hsba.saturation }
+    var saturation: CGFloat {
+        hsba.saturation
+    }
 
     func adjusted(brightnessCap: CGFloat, saturationScale: CGFloat) -> UIColor {
         let c = hsba

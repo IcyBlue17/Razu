@@ -69,6 +69,16 @@ final class LibraryViewController: UICollectionViewController {
         configureDataSource()
         updateMenu()
         startObserving()
+        NotificationCenter.default.addObserver(self, selector: #selector(sourcesChanged), name: .razuSourcesDidChange, object: nil)
+    }
+
+    /// Songs resolve against the configured sources, so refresh them when sources change.
+    @objc private func sourcesChanged() {
+        Task { [weak self] in
+            guard let self else { return }
+            sources = await context.sources()
+            applySnapshot()
+        }
     }
 
     override func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -151,7 +161,9 @@ final class LibraryViewController: UICollectionViewController {
         ) { [weak self] bar, _, _ in
             guard let self else { return }
             bar.configure(titles: Category.allCases.map(\.title), selected: category.rawValue) { [weak self] index in
-                if let category = Category(rawValue: index) { self?.select(category) }
+                if let category = Category(rawValue: index) {
+                    self?.select(category)
+                }
             }
         }
 
@@ -208,7 +220,9 @@ final class LibraryViewController: UICollectionViewController {
         }
         if let url {
             content.image = ArtworkProvider.cachedImage(for: url) ?? UIImage(systemName: "music.note")
-            if ArtworkProvider.cachedImage(for: url) == nil { reloadWhenLoaded(url, item: item) }
+            if ArtworkProvider.cachedImage(for: url) == nil {
+                reloadWhenLoaded(url, item: item)
+            }
         }
         cell.contentConfiguration = content
         if case .song = item {
@@ -237,7 +251,9 @@ final class LibraryViewController: UICollectionViewController {
                 for try await playlists in store.observePlaylists() {
                     guard let self else { return }
                     self.playlists = playlists
-                    if category == .playlists { applySnapshot() }
+                    if category == .playlists {
+                        applySnapshot()
+                    }
                 }
             } catch {
                 self?.presentError(error)
@@ -381,8 +397,7 @@ final class LibraryViewController: UICollectionViewController {
             Task {
                 do {
                     let playlist = try await store.createPlaylist(named: name)
-                    guard let self else { return }
-                    open(.playlist(playlist))
+                    self?.open(.playlist(playlist))
                 } catch {
                     self?.presentError(error)
                 }
@@ -403,7 +418,9 @@ final class LibraryViewController: UICollectionViewController {
                 }
             }
             self?.collectionView.refreshControl?.endRefreshing()
-            if failures > 0 { self?.showBanner(.init(message: "有 \(failures) 个来源同步失败")) }
+            if failures > 0 {
+                self?.showBanner(.init(message: "有 \(failures) 个来源同步失败"))
+            }
         }
     }
 

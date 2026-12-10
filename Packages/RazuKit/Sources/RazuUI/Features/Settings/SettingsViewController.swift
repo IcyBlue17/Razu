@@ -52,11 +52,17 @@ final class SettingsViewController: UITableViewController {
             let sources = await context.sources()
             self?.sources = sources
             self?.rebuild()
-            for source in sources {
-                let status = await context.registry[source.id]?.connectionStatus()
-                self?.statuses[source.id] = status
+            // Checked in parallel: an unreachable server shouldn't hold up the others.
+            await withTaskGroup(of: (Source.ID, ConnectionStatus?).self) { group in
+                for source in sources {
+                    let connector = context.registry[source.id]
+                    group.addTask { await (source.id, connector?.connectionStatus()) }
+                }
+                for await (id, status) in group {
+                    self?.statuses[id] = status
+                    self?.rebuild()
+                }
             }
-            self?.rebuild()
         }
     }
 
@@ -123,7 +129,9 @@ final class SettingsViewController: UITableViewController {
         case .signedOut: content.secondaryText = "未登录"
         case .unreachable: content.secondaryText = "连不上"
         }
-        if case .unreachable = statuses[source.id] { content.secondaryTextProperties.color = .systemRed }
+        if case .unreachable = statuses[source.id] {
+            content.secondaryTextProperties.color = .systemRed
+        }
         cell.contentConfiguration = content
         cell.accessoryType = .disclosureIndicator
         return cell
@@ -131,10 +139,12 @@ final class SettingsViewController: UITableViewController {
 
     private func playbackSection() -> Section {
         let preferences = context.preferences
+        let player = context.player
         return Section(header: "播放与音质", footer: "某个来源没有版权或放不了时，自动换到下一个有这首歌的来源。", rows: [
             Row(cell: {
                 .menu("流媒体音质", options: QualityPreference.allCases, selected: preferences.streamingQuality, title: \.title) {
                     preferences.streamingQuality = $0
+                    player.quality = $0
                 }
             }),
             Row(cell: {
@@ -192,7 +202,9 @@ final class SettingsViewController: UITableViewController {
         return Section(header: "关于", footer: "Razu 只供个人使用。", rows: [
             Row(cell: { .value("版本", version) }),
             Row(cell: { .action("源代码", symbol: "chevron.left.forwardslash.chevron.right") }, select: {
-                if let url = URL(string: "https://github.com/IcyBlue17/Razu") { UIApplication.shared.open(url) }
+                if let url = URL(string: "https://github.com/IcyBlue17/Razu") {
+                    UIApplication.shared.open(url)
+                }
             }),
         ])
     }

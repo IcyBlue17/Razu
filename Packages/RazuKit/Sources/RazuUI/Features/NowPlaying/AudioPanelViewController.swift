@@ -44,7 +44,9 @@ final class AudioPanelViewController: UITableViewController {
     func show(_ model: Model?) {
         guard model != self.model else { return }
         self.model = model
-        if isViewLoaded { tableView.reloadData() }
+        if isViewLoaded {
+            tableView.reloadData()
+        }
     }
 
     private var output: (name: String, detail: String) {

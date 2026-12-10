@@ -51,18 +51,26 @@ final class NetEaseSetupViewController: UITableViewController {
         field.textContentType = .URL
         field.returnKeyType = .go
         field.accessibilityLabel = "服务器地址"
-        if case let .netease(url) = source?.configuration { field.text = url.absoluteString }
+        if case let .netease(url) = source?.configuration {
+            field.text = url.absoluteString
+        }
         field.addAction(UIAction { [weak self] _ in self?.addressChanged() }, for: .editingChanged)
         field.addAction(UIAction { [weak self] _ in self?.runProbe() }, for: .editingDidEndOnExit)
         updateDoneButton()
-        if serverURL != nil { runProbe() }
-        if let source { loadAccount(for: source) }
+        if serverURL != nil {
+            runProbe()
+        }
+        if let source {
+            loadAccount(for: source)
+        }
     }
 
     /// Accepts "host:port" too and assumes http, which is how most home servers run.
     private var serverURL: URL? {
         guard var text = addressCell.field.text?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return nil }
-        if !text.contains("://") { text = "http://" + text }
+        if !text.contains("://") {
+            text = "http://" + text
+        }
         guard let url = URL(string: text), let scheme = url.scheme, ["http", "https"].contains(scheme),
               url.host() != nil else { return nil }
         return url
@@ -77,7 +85,9 @@ final class NetEaseSetupViewController: UITableViewController {
     }
 
     private func restoreFocus() {
-        if !addressCell.field.isFirstResponder { addressCell.field.becomeFirstResponder() }
+        if !addressCell.field.isFirstResponder {
+            addressCell.field.becomeFirstResponder()
+        }
     }
 
     private func updateDoneButton() {
@@ -112,7 +122,9 @@ final class NetEaseSetupViewController: UITableViewController {
         switch section {
         case 0:
             var text = "填写你自己部署的 NeteaseCloudMusicApi 地址。地址在家里的局域网时，系统会询问是否允许 Razu 访问「本地网络」，请选择允许。"
-            if serverURL?.scheme == "http" { text += "\n\n这是 http 地址，登录 cookie 会以明文经过网络，只建议在家里的网络里使用。" }
+            if serverURL?.scheme == "http" {
+                text += "\n\n这是 http 地址，登录 cookie 会以明文经过网络，只建议在家里的网络里使用。"
+            }
             return text
         case 2:
             return "用网易云音乐 App 扫码即可登录。登录信息只保存在本机钥匙串里。"
@@ -173,6 +185,13 @@ final class NetEaseSetupViewController: UITableViewController {
 
     // MARK: Actions
 
+    /// A wrong LAN address should fail in seconds, not after the default minute.
+    private static let probeSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 6
+        return URLSession(configuration: configuration)
+    }()
+
     private func runProbe() {
         guard let url = serverURL else { return }
         probeTask?.cancel()
@@ -181,7 +200,7 @@ final class NetEaseSetupViewController: UITableViewController {
         probeTask = Task { [weak self] in
             let next: Probe
             do {
-                next = try await .ok(NetEaseServerProbe(serverURL: url, transport: URLSession.shared).run())
+                next = try await .ok(NetEaseServerProbe(serverURL: url, transport: Self.probeSession).run())
             } catch is CancellationError {
                 return
             } catch {
@@ -243,7 +262,9 @@ final class NetEaseSetupViewController: UITableViewController {
 
     private func finish() {
         Task {
-            if await saveSource() != nil { dismiss(animated: true) }
+            if await saveSource() != nil {
+                dismiss(animated: true)
+            }
         }
     }
 }

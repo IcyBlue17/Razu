@@ -33,16 +33,16 @@ final class TrackListViewController: UICollectionViewController {
     init(content: Content, context: AppContext) {
         self.content = content
         self.context = context
-        if case let .playlist(playlist) = content { self.playlist = playlist }
-        super.init(collectionViewLayout: UICollectionViewFlowLayout())
-
+        if case let .playlist(playlist) = content {
+            self.playlist = playlist
+        }
         var configuration = UICollectionLayoutListConfiguration(appearance: .plain)
         configuration.backgroundColor = .clear
         configuration.headerMode = .supplementary
-        configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            self?.swipeActions(at: indexPath)
-        }
-        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout.list(using: configuration)
+        let swipe = SwipeProvider()
+        configuration.trailingSwipeActionsConfigurationProvider = { indexPath in swipe.handler?(indexPath) }
+        super.init(collectionViewLayout: UICollectionViewCompositionalLayout.list(using: configuration))
+        swipe.handler = { [weak self] indexPath in self?.swipeActions(at: indexPath) }
         title = Self.title(for: content)
         navigationItem.largeTitleDisplayMode = .never
     }
@@ -110,7 +110,9 @@ final class TrackListViewController: UICollectionViewController {
             parts.append("来自\(source.displayName)")
         }
         let total = rows.compactMap(\.track.duration).reduce(0, +)
-        if total > 0 { parts.append("\(Int(total / 60)) 分钟") }
+        if total > 0 {
+            parts.append("\(Int(total / 60)) 分钟")
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -142,11 +144,13 @@ final class TrackListViewController: UICollectionViewController {
                     self?.apply(tracks.map(TrackRow.init))
                 case .allSongs:
                     for try await tracks in store.observeTracks(order: .title) {
-                        self?.apply(tracks.map(TrackRow.init))
+                        guard let self else { return }
+                        apply(tracks.map(TrackRow.init))
                     }
                 case .liked:
                     for try await tracks in store.observeTracks() {
-                        self?.apply(tracks.filter(\.track.isLiked).map(TrackRow.init))
+                        guard let self else { return }
+                        apply(tracks.filter(\.track.isLiked).map(TrackRow.init))
                     }
                 case let .remote(_, load):
                     self?.contentUnavailableConfiguration = UIContentUnavailableConfiguration.loading()
@@ -161,7 +165,9 @@ final class TrackListViewController: UICollectionViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        if isMovingFromParent || isBeingDismissed { observation?.cancel() }
+        if isMovingFromParent || isBeingDismissed {
+            observation?.cancel()
+        }
     }
 
     private func apply(_ rows: [TrackRow]) {
@@ -294,7 +300,9 @@ final class TrackListViewController: UICollectionViewController {
         guard !items.isEmpty else { return }
         let origin = QueueOrigin(title: title ?? "", playlistID: playlist?.id)
         context.player.play(items, startingAt: shuffled ? Int.random(in: items.indices) : index, from: origin)
-        if shuffled { context.player.setShuffled(true) }
+        if shuffled {
+            context.player.setShuffled(true)
+        }
     }
 
     override func collectionView(
@@ -322,6 +330,11 @@ final class TrackListViewController: UICollectionViewController {
         }
         return UISwipeActionsConfiguration(actions: [remove])
     }
+}
+
+/// Lets the layout ask for swipe actions before `self` exists.
+private final class SwipeProvider {
+    var handler: ((IndexPath) -> UISwipeActionsConfiguration?)?
 }
 
 /// Cover, title, details and the two big buttons at the top of a song list.

@@ -36,7 +36,9 @@ final class TrackInfoViewController: UITableViewController {
         })
     }
 
-    override func numberOfSections(in tableView: UITableView) -> Int { 2 }
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        2
+    }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         section == 0 ? nil : "版本"

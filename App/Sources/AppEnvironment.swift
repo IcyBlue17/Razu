@@ -23,6 +23,7 @@ final class AppEnvironment {
     /// Demo mode swaps every connector for `DemoSource`.
     private let demoCatalog: DemoCatalog?
     private var lastRecordedItem: QueueItem.ID?
+    private var resumeAfterInterruption = false
 
     private(set) lazy var context = AppContext(
         store: store,
@@ -77,11 +78,15 @@ final class AppEnvironment {
     func start() async {
         try? audioSession.activate()
         audioSession.onOldDeviceUnavailable = { [weak self] in self?.player.pause() }
+        // Resume after a call only if music was playing when it started.
         audioSession.onInterruption = { [weak self] began in
+            guard let self else { return }
             if began {
-                self?.player.pause()
-            } else {
-                self?.player.resume()
+                resumeAfterInterruption = player.state == .playing
+                player.pause()
+            } else if resumeAfterInterruption {
+                resumeAfterInterruption = false
+                player.resume()
             }
         }
         await reloadSources()
@@ -96,10 +101,13 @@ final class AppEnvironment {
         for source in sources {
             registry.register(makeConnector(for: source))
         }
+        NotificationCenter.default.post(name: .razuSourcesDidChange, object: nil)
     }
 
     private func makeConnector(for source: Source) -> any MusicSource {
-        if let demoCatalog { return DemoSource(source: source, catalog: demoCatalog) }
+        if let demoCatalog {
+            return DemoSource(source: source, catalog: demoCatalog)
+        }
         switch source.configuration {
         case let .netease(serverURL):
             return NetEaseSource(source: source, serverURL: serverURL, credentials: credentials, transport: URLSession.shared)

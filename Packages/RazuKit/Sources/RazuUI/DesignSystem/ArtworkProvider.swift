@@ -8,13 +8,17 @@ import UIKit
 enum ArtworkProvider {
     static func cachedImage(for url: URL?) -> UIImage? {
         guard let url else { return nil }
-        if url.scheme == DemoArtwork.scheme { return DemoArtwork.image(for: url) }
+        if url.scheme == DemoArtwork.scheme {
+            return DemoArtwork.image(for: url)
+        }
         return ImagePipeline.shared.cache.cachedImage(for: ImageRequest(url: url))?.image
     }
 
     static func image(for url: URL?) async -> UIImage? {
         guard let url else { return nil }
-        if url.scheme == DemoArtwork.scheme { return DemoArtwork.image(for: url) }
+        if url.scheme == DemoArtwork.scheme {
+            return DemoArtwork.image(for: url)
+        }
         return try? await ImagePipeline.shared.image(for: url)
     }
 }
@@ -75,7 +79,9 @@ enum DemoArtwork {
 
     @MainActor
     static func image(for url: URL) -> UIImage {
-        if let cached = cache[url] { return cached }
+        if let cached = cache[url] {
+            return cached
+        }
         var hasher = Hasher()
         hasher.combine(url.absoluteString)
         let seed = UInt64(bitPattern: Int64(hasher.finalize()))

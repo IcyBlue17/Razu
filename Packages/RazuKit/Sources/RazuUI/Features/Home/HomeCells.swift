@@ -170,7 +170,9 @@ final class ContinueCell: UICollectionViewCell {
     private func applyColors() {
         guard let palette else {
             gradient.colors = nil
-            for label in [titleLabel, captionLabel] { label.textColor = .label }
+            for label in [titleLabel, captionLabel] {
+                label.textColor = .label
+            }
             subtitleLabel.textColor = .secondaryLabel
             playIcon.tintColor = .tintColor
             return

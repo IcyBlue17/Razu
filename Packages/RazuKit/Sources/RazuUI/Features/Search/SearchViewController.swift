@@ -118,7 +118,9 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         guard text != query else { return }
         let wasEmpty = query.isEmpty
         query = text
-        if wasEmpty != text.isEmpty { collectionView.setCollectionViewLayout(makeLayout(), animated: false) }
+        if wasEmpty != text.isEmpty {
+            collectionView.setCollectionViewLayout(makeLayout(), animated: false)
+        }
         search()
     }
 
@@ -143,7 +145,9 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         let store = context.store
         let registry = context.registry
         searchTask = Task { [weak self] in
-            if debounce { try? await Task.sleep(for: .milliseconds(300)) }
+            if debounce {
+                try? await Task.sleep(for: .milliseconds(300))
+            }
             guard !Task.isCancelled else { return }
             let sources = await (try? store.sources()) ?? []
             let connectors: [(Source, any Searching)] = sources.compactMap { source in
@@ -369,8 +373,8 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         switch item {
         case let .recent(text), let .trending(_, text):
             searchController.isActive = true
-            searchController.searchBar.text = text
             context.preferences.rememberSearch(text)
+            show(query: text)
         case .clearRecent:
             context.preferences.recentSearches = []
             applySnapshot()
@@ -395,7 +399,9 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
                 for hit in hits {
                     let variant = try await context.store.ingest(hit.track, from: hit.source.id)
                     trackID = trackID ?? variant.trackID
-                    if hit == pinned { pinnedVariant = variant.id }
+                    if hit == pinned {
+                        pinnedVariant = variant.id
+                    }
                 }
                 guard let trackID, let track = try await context.store.track(trackID) else { return }
                 let variants = try await context.store.variants(of: trackID)
@@ -438,7 +444,9 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
     private func versionsMenu(_ result: MergedSearchResult) -> UIMenu {
         let versions = result.all.map { hit in
             var details = [hit.track.quality?.label, hit.track.duration?.clockText].compactMap(\.self)
-            if hit == result.primary { details.insert("默认", at: 0) }
+            if hit == result.primary {
+                details.insert("默认", at: 0)
+            }
             let action = UIAction(title: hit.source.displayName, image: UIImage(systemName: hit.source.kind.symbolName)) { [weak self] _ in
                 self?.play(result.all, pinning: hit)
             }

@@ -48,11 +48,11 @@ public struct AppContext {
     /// screens that show per-source content (Home, Search) to refresh.
     func sourcesDidChange() async {
         await reloadSources()
-        NotificationCenter.default.post(name: .razuSourcesDidChange, object: nil)
     }
 }
 
 extension Notification.Name {
-    static let razuSourcesDidChange = Notification.Name("RazuSourcesDidChange")
+    /// Posted by the composition root after connectors are rebuilt.
+    public static let razuSourcesDidChange = Notification.Name("RazuSourcesDidChange")
 }
 #endif
