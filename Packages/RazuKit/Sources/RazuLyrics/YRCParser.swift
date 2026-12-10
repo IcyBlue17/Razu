@@ -32,7 +32,7 @@ public enum YRCParser {
 
     /// Word tags are matched exactly, so lyrics that contain "(" keep their text.
     // swiftlint:disable:next force_try
-    nonisolated(unsafe) private static let wordTag = try! NSRegularExpression(pattern: #"\((\d+),(\d+),\d+\)"#)
+    private nonisolated(unsafe) static let wordTag = try! NSRegularExpression(pattern: #"\((\d+),(\d+),\d+\)"#)
 
     static func words(in body: String) -> [Lyrics.Word] {
         let text = body as NSString

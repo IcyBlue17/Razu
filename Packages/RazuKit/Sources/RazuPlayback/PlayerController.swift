@@ -65,7 +65,9 @@ public final class PlayerController {
     public func remove(_ id: QueueItem.ID) {
         let wasCurrent = queue.current?.id == id
         queue.remove(id)
-        if wasCurrent { loadCurrent() }
+        if wasCurrent {
+            loadCurrent()
+        }
     }
 
     public func setRepeatMode(_ mode: PlaybackQueue.RepeatMode) {
@@ -94,7 +96,9 @@ public final class PlayerController {
 
     public func pause() {
         activeEngine?.pause()
-        if state == .playing { setState(.paused) }
+        if state == .playing {
+            setState(.paused)
+        }
     }
 
     public func resume() {
@@ -163,7 +167,9 @@ public final class PlayerController {
                 try await engine.load(asset)
                 guard !Task.isCancelled else { return }
 
-                if startAt > 0 { engine.seek(to: startAt) }
+                if startAt > 0 {
+                    engine.seek(to: startAt)
+                }
                 activeEngine = engine
                 currentVariant = variant
                 try await engine.play()
