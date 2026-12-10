@@ -196,10 +196,11 @@ final class NetEaseSetupViewController: UITableViewController {
     @discardableResult
     private func saveSource() async -> Source? {
         guard let url = serverURL else { return nil }
+        let priority = await context.sources().count
         var source = source ?? Source(
             kind: .netease,
             displayName: SourceKind.netease.title,
-            priority: await context.sources().count,
+            priority: priority,
             configuration: .netease(serverURL: url)
         )
         source.configuration = .netease(serverURL: url)

@@ -97,10 +97,11 @@ final class AppleMusicSetupViewController: UITableViewController {
     private func finish() {
         let token = tokenCell.field.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         Task {
+            let priority = await context.sources().count
             var source = source ?? Source(
                 kind: .appleMusic,
                 displayName: SourceKind.appleMusic.title,
-                priority: await context.sources().count,
+                priority: priority,
                 configuration: .appleMusic(storefront: nil)
             )
             source.isEnabled = true
