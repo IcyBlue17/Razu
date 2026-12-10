@@ -15,7 +15,8 @@ final class ProgressControl: UIControl {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        slider.setThumbImage(Self.thumb(diameter: 8), for: .normal)
+        // A thin bar at rest; the knob appears only while dragging.
+        slider.setThumbImage(Self.thumb(diameter: 3), for: .normal)
         slider.setThumbImage(Self.thumb(diameter: 18), for: .highlighted)
         slider.addAction(UIAction { [weak self] _ in self?.scrubbing() }, for: .valueChanged)
         slider.addAction(UIAction { [weak self] _ in self?.endScrub() }, for: [.touchUpInside, .touchUpOutside, .touchCancel])
@@ -65,7 +66,9 @@ final class ProgressControl: UIControl {
         isScrubbing = true
         showTimes(elapsed: TimeInterval(slider.value))
         // VoiceOver adjusts the value without any touches, so commit right away.
-        if !slider.isTracking { endScrub() }
+        if !slider.isTracking {
+            endScrub()
+        }
     }
 
     private func endScrub() {

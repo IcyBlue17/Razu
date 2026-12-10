@@ -21,7 +21,7 @@ final class WelcomeCell: UICollectionViewCell {
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.small
         contentView.addSubview(stack)
-        stack.pinEdges(to: contentView, insets: .init(top: 4, leading: 4, bottom: 4, trailing: 4))
+        stack.pinEdges(to: contentView, insets: .init(top: 4, leading: 0, bottom: 4, trailing: 0))
     }
 
     @available(*, unavailable)
@@ -83,6 +83,7 @@ final class ConnectCell: UICollectionViewCell {
 
     func configure(_ kind: SourceKind) {
         icon.image = UIImage(systemName: kind.symbolName)
+        icon.tintColor = kind.symbolTint
         titleLabel.text = kind.connectPrompt
         detailLabel.text = kind.connectDetail
         accessibilityLabel = "\(kind.connectPrompt)，\(kind.connectDetail)"
@@ -90,6 +91,7 @@ final class ConnectCell: UICollectionViewCell {
 }
 
 /// "继续播放": one of the three places cover colour is allowed to show (spec §0).
+/// The cover's main colour at ~35% over a thin material, the same recipe in light and dark.
 final class ContinueCell: UICollectionViewCell {
     struct Model: Hashable {
         var title: String
@@ -103,25 +105,26 @@ final class ContinueCell: UICollectionViewCell {
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let playIcon = UIImageView()
-    private let gradient = CAGradientLayer()
-    private var palette: CoverPalette?
+    private let tint = UIView()
+    private var accent = UIColor.label
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.roundCorners(Theme.Radius.card)
-        contentView.backgroundColor = .secondarySystemBackground
-        contentView.layer.insertSublayer(gradient, at: 0)
-        gradient.startPoint = CGPoint(x: 0, y: 0)
-        gradient.endPoint = CGPoint(x: 1, y: 1)
+        let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+        material.roundCorners(Theme.Radius.card)
+        material.contentView.addSubview(tint)
+        tint.pinEdges(to: material.contentView)
+        backgroundView = material
 
         captionLabel.text = "继续播放"
         captionLabel.font = .preferred(.footnote, weight: .semibold)
-        captionLabel.adjustsFontForContentSizeCategory = true
+        captionLabel.textColor = .secondaryLabel
         titleLabel.font = .preferred(.title3, weight: .semibold)
-        titleLabel.adjustsFontForContentSizeCategory = true
         subtitleLabel.font = .preferredFont(forTextStyle: .subheadline)
-        subtitleLabel.adjustsFontForContentSizeCategory = true
-        playIcon.preferredSymbolConfiguration = .init(pointSize: 30, weight: .regular)
+        subtitleLabel.textColor = .secondaryLabel
+        for label in [captionLabel, titleLabel, subtitleLabel] {
+            label.adjustsFontForContentSizeCategory = true
+        }
         playIcon.setContentHuggingPriority(.required, for: .horizontal)
 
         let labels = UIStackView(arrangedSubviews: [captionLabel, titleLabel, subtitleLabel])
@@ -131,14 +134,13 @@ final class ContinueCell: UICollectionViewCell {
         row.spacing = Theme.Spacing.medium
         row.alignment = .center
         contentView.addSubview(row)
-        row.pinEdges(to: contentView, insets: .init(top: 14, leading: 14, bottom: 14, trailing: 18))
+        row.pinEdges(to: contentView, insets: .init(top: 14, leading: 14, bottom: 14, trailing: 16))
         NSLayoutConstraint.activate([
             artwork.widthAnchor.constraint(equalToConstant: 72),
             artwork.heightAnchor.constraint(equalToConstant: 72),
         ])
         isAccessibilityElement = true
         accessibilityTraits = .button
-        applyColors()
     }
 
     @available(*, unavailable)
@@ -149,43 +151,32 @@ final class ContinueCell: UICollectionViewCell {
     func configure(_ model: Model) {
         titleLabel.text = model.title
         subtitleLabel.text = model.subtitle
-        playIcon.image = UIImage(systemName: model.isPlaying ? "pause.circle.fill" : "play.circle.fill")
         accessibilityLabel = "继续播放 \(model.title)，\(model.subtitle)"
         if model.artworkURL != artwork.url {
-            palette = nil
-            applyColors()
+            tint.backgroundColor = .clear
+            accent = .label
         }
+        updatePlayIcon(isPlaying: model.isPlaying)
         artwork.setArtwork(model.artworkURL) { [weak self] image in
             Task { [weak self] in
                 let palette = await CoverPalette.extract(from: image)
-                self?.palette = palette
-                self?.applyColors()
+                guard let self, let main = palette.colors.first else { return }
+                tint.backgroundColor = main.adjusted(brightnessCap: 0.85, saturationScale: 1.2).withAlphaComponent(0.35)
+                accent = main.adjusted(brightnessCap: 0.55, saturationScale: 1.2)
+                updatePlayIcon(isPlaying: model.isPlaying)
             }
         }
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        gradient.frame = contentView.bounds
-    }
-
-    /// Deep cover colours with white text in both appearances; plain grouped card without art.
-    private func applyColors() {
-        guard let palette else {
-            gradient.colors = nil
-            for label in [titleLabel, captionLabel] {
-                label.textColor = .label
-            }
-            subtitleLabel.textColor = .secondaryLabel
-            playIcon.tintColor = .tintColor
-            return
-        }
-        let colors = palette.colors.prefix(2).map { $0.adjusted(brightnessCap: 0.42, saturationScale: 0.9).cgColor }
-        gradient.colors = colors.count == 1 ? colors + colors : colors
-        titleLabel.textColor = .white
-        captionLabel.textColor = UIColor.white.withAlphaComponent(0.75)
-        subtitleLabel.textColor = UIColor.white.withAlphaComponent(0.75)
-        playIcon.tintColor = .white
+    /// A white disc with the triangle in the cover colour, identical in both appearances.
+    private func updatePlayIcon(isPlaying: Bool) {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 34, weight: .regular)
+            .applying(UIImage.SymbolConfiguration(paletteColors: [accent, .white]))
+        playIcon.image = UIImage(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill", withConfiguration: configuration)
+        playIcon.layer.shadowColor = UIColor.black.cgColor
+        playIcon.layer.shadowOpacity = 0.12
+        playIcon.layer.shadowRadius = 6
+        playIcon.layer.shadowOffset = CGSize(width: 0, height: 2)
     }
 }
 
@@ -206,7 +197,7 @@ final class SectionHeaderView: UICollectionReusableView {
         stack.spacing = Theme.Spacing.small
         stack.alignment = .firstBaseline
         addSubview(stack)
-        stack.pinEdges(to: self, insets: .init(top: 0, leading: 4, bottom: 0, trailing: 4))
+        stack.pinEdges(to: self)
     }
 
     @available(*, unavailable)

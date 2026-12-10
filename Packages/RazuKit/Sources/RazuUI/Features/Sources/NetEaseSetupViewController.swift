@@ -14,7 +14,7 @@ final class NetEaseSetupViewController: UITableViewController {
     }
 
     private enum Row {
-        case address, test, probeResult, login, account
+        case address, test, probeResult, login, phoneLogin, account
     }
 
     private let context: AppContext
@@ -46,7 +46,7 @@ final class NetEaseSetupViewController: UITableViewController {
         })
 
         let field = addressCell.field
-        field.placeholder = "http://192.168.1.10:3000"
+        field.placeholder = "例如 http://192.168.1.10:3000"
         field.keyboardType = .URL
         field.textContentType = .URL
         field.returnKeyType = .go
@@ -102,7 +102,7 @@ final class NetEaseSetupViewController: UITableViewController {
         case .idle, .running: sections.append([.test])
         case .ok, .failed: sections.append([.test, .probeResult])
         }
-        sections.append(account == nil ? [.login] : [.account, .login])
+        sections.append(account == nil ? [.login, .phoneLogin] : [.account, .login, .phoneLogin])
         return sections
     }
 
@@ -170,7 +170,9 @@ final class NetEaseSetupViewController: UITableViewController {
             return .value("已登录", account, symbol: "person.crop.circle.fill", tint: .systemGreen)
         case .login:
             let canLogin = serverURL != nil
-            return .action(account == nil ? "扫码登录" : "换一个账号", symbol: "qrcode.viewfinder", enabled: canLogin)
+            return .action(account == nil ? "扫码登录" : "扫码换一个账号", symbol: "qrcode.viewfinder", enabled: canLogin)
+        case .phoneLogin:
+            return .action("使用手机号登录", symbol: "iphone", enabled: serverURL != nil)
         }
     }
 
@@ -178,7 +180,8 @@ final class NetEaseSetupViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         switch sections[indexPath.section][indexPath.row] {
         case .test: runProbe()
-        case .login: startLogin()
+        case .login: startLogin(phone: false)
+        case .phoneLogin: startLogin(phone: true)
         default: break
         }
     }
@@ -197,10 +200,15 @@ final class NetEaseSetupViewController: UITableViewController {
         probeTask?.cancel()
         probe = .running
         tableView.reloadSections([1], with: .none)
+        let isDemo = context.isDemo
         probeTask = Task { [weak self] in
             let next: Probe
             do {
-                next = try await .ok(NetEaseServerProbe(serverURL: url, transport: Self.probeSession).run())
+                if isDemo {
+                    next = .ok(.init(latency: .milliseconds(23), version: "4.29.7"))
+                } else {
+                    next = try await .ok(NetEaseServerProbe(serverURL: url, transport: Self.probeSession).run())
+                }
             } catch is CancellationError {
                 return
             } catch {
@@ -235,16 +243,27 @@ final class NetEaseSetupViewController: UITableViewController {
         }
     }
 
-    private func startLogin() {
+    private func startLogin(phone: Bool) {
         guard let url = serverURL else { return }
         Task {
             guard let source = await saveSource() else { return }
-            let login = NetEaseQRLogin(source: source, serverURL: url, credentials: context.credentials, transport: URLSession.shared)
-            let controller = NetEaseLoginViewController(login: login) { [weak self] nickname in
+            let credentials = context.credentials
+            let signedIn: (String?) -> Void = { [weak self] nickname in
                 guard let self else { return }
                 account = nickname ?? "网易云账号"
                 tableView.reloadData()
                 Task { await self.context.sourcesDidChange() }
+            }
+            let controller: UIViewController = if phone {
+                NetEasePhoneLoginViewController(
+                    login: NetEasePhoneLogin(source: source, serverURL: url, credentials: credentials, transport: URLSession.shared),
+                    onSignedIn: signedIn
+                )
+            } else {
+                NetEaseLoginViewController(
+                    login: NetEaseQRLogin(source: source, serverURL: url, credentials: credentials, transport: URLSession.shared),
+                    onSignedIn: signedIn
+                )
             }
             navigationController?.pushViewController(controller, animated: true)
         }

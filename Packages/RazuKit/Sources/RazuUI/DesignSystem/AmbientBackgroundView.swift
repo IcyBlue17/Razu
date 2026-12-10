@@ -62,13 +62,16 @@ final class AmbientBackgroundView: UIView {
         let flat = UIAccessibility.isReduceTransparencyEnabled
         let duration = animated && !UIAccessibility.isReduceMotionEnabled ? 0.6 : 0
 
+        // Never near-black: the darkest field still carries the cover's hue, deep enough
+        // for white text at 4.5:1.
+        let fields = palette.colors.map { $0.clampedBrightness(min: 0.24, max: 0.46) }
         UIView.animate(withDuration: duration) {
-            self.base.backgroundColor = palette.colors.last
+            self.base.backgroundColor = fields.last?.clampedBrightness(min: 0.2, max: 0.3)
         }
         for (index, blob) in blobs.enumerated() {
-            let color = palette.colors[index % palette.colors.count]
+            let color = fields[index % fields.count]
             let colors = flat ? [UIColor.clear.cgColor, UIColor.clear.cgColor] : [
-                color.withAlphaComponent(0.9).cgColor,
+                color.withAlphaComponent(1).cgColor,
                 color.withAlphaComponent(0).cgColor,
             ]
             if duration > 0 {
@@ -91,7 +94,8 @@ final class TopGlowView: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         layer.addSublayer(gradient)
-        setColor(.tintColor)
+        // Hidden until a screen has a cover to take the colour from (spec §0).
+        isHidden = true
     }
 
     @available(*, unavailable)
@@ -107,7 +111,26 @@ final class TopGlowView: UIView {
     func setColor(_ color: UIColor) {
         let resolved = color.resolvedColor(with: traitCollection)
         gradient.colors = [resolved.withAlphaComponent(0.15).cgColor, resolved.withAlphaComponent(0).cgColor]
+        isHidden = false
     }
+
+    /// Tints the glow with the main colour of the cover at `url`; no cover, no glow.
+    func follow(_ url: URL?) {
+        guard url != followedURL else { return }
+        followedURL = url
+        guard let url else {
+            isHidden = true
+            return
+        }
+        Task { [weak self] in
+            guard let image = await ArtworkProvider.image(for: url) else { return }
+            let palette = await CoverPalette.extract(from: image)
+            guard let self, followedURL == url, let color = palette.colors.first else { return }
+            setColor(color.adjusted(brightnessCap: 0.9, saturationScale: 1.2))
+        }
+    }
+
+    private var followedURL: URL?
 
     /// Call from `scrollViewDidScroll`; the glow is gone after ~200pt of scrolling.
     func track(_ scrollView: UIScrollView) {

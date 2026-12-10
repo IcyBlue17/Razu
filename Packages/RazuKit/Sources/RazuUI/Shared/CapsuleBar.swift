@@ -5,26 +5,36 @@ import UIKit
 /// search scopes (spec §2, §15).
 final class CapsuleBar: UICollectionReusableView {
     private let stack = UIStackView()
+    private let scroll = UIScrollView()
     private var onSelect: ((Int) -> Void)?
     private var selected = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        let scroll = UIScrollView()
         scroll.showsHorizontalScrollIndicator = false
         scroll.alwaysBounceHorizontal = true
+        scroll.clipsToBounds = false
         addSubview(scroll)
         scroll.pinEdges(to: self)
         stack.spacing = Theme.Spacing.small
         scroll.addSubview(stack)
-        stack.pinEdges(to: scroll.contentLayoutGuide, insets: .init(top: 8, leading: 16, bottom: 12, trailing: 16))
-        stack.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor, constant: -20).isActive = true
+        // Edge to edge; the side margin is a content inset, so capsules scroll under the edge.
+        stack.pinEdges(to: scroll.contentLayoutGuide, insets: .init(top: 6, leading: 0, bottom: 12, trailing: 0))
+        stack.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor, constant: -18).isActive = true
+        preservesSuperviewLayoutMargins = true
         accessibilityTraits = .tabBar
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    override func layoutMarginsDidChange() {
+        super.layoutMarginsDidChange()
+        let side = directionalLayoutMargins.leading
+        scroll.contentInset = UIEdgeInsets(top: 0, left: side, bottom: 0, right: directionalLayoutMargins.trailing)
+        if scroll.contentOffset.x <= 0 { scroll.contentOffset.x = -side }
     }
 
     func configure(titles: [String], selected: Int, onSelect: @escaping (Int) -> Void) {
@@ -61,6 +71,12 @@ final class CapsuleBar: UICollectionReusableView {
         configuration.cornerStyle = .capsule
         configuration.buttonSize = .medium
         configuration.title = title
+        configuration.contentInsets = .init(top: 6, leading: 14, bottom: 6, trailing: 14)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .preferred(.subheadline, weight: isSelected ? .semibold : .regular)
+            return attributes
+        }
         return configuration
     }
 }

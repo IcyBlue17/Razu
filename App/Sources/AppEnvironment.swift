@@ -33,6 +33,7 @@ final class AppEnvironment {
         audioSession: audioSession,
         credentials: credentials,
         preferences: preferences,
+        isDemo: demoCatalog != nil,
         reloadSources: { [weak self] in await self?.reloadSources() }
     )
 

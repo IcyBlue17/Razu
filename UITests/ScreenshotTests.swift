@@ -3,7 +3,10 @@ import XCTest
 /// Launches the app in demo mode on each main screen, in dark and light, so CI can publish
 /// screenshots for design review without anyone running Xcode.
 final class ScreenshotTests: XCTestCase {
-    private static let screens = ["home", "welcome", "library", "playlist", "search", "settings", "netease", "nowplaying"]
+    private static let screens = [
+        "home", "welcome", "library", "playlist", "search-empty", "search", "settings", "netease",
+        "nowplaying", "nowplaying-lyrics", "nowplaying-queue",
+    ]
 
     @MainActor
     func testCaptureScreens() {

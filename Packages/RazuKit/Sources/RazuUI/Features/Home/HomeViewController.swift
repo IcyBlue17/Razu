@@ -198,6 +198,7 @@ final class HomeViewController: UICollectionViewController {
             }
         }
         dataSource.apply(snapshot, animatingDifferences: dataSource.snapshot().numberOfItems > 0)
+        glow.follow(sources.isEmpty ? nil : continueModel?.artworkURL)
     }
 
     // MARK: Layout
@@ -212,14 +213,13 @@ final class HomeViewController: UICollectionViewController {
     }
 
     private func layoutSection(for section: Section, environment: any NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
-        let inset = environment.container.effectiveContentSize.width > 500 ? 28.0 : Theme.Spacing.large
         switch section {
         case .welcome, .connect, .continueListening, .more:
             let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(80))
             let group = NSCollectionLayoutGroup.vertical(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
             let layout = NSCollectionLayoutSection(group: group)
             layout.interGroupSpacing = Theme.Spacing.medium
-            layout.contentInsets = .init(top: 0, leading: inset, bottom: 0, trailing: inset)
+            layout.contentInsetsReference = .layoutMargins
             return layout
         case .shelf, .recentlyAdded:
             let item = NSCollectionLayoutItem(layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .estimated(200)))
@@ -230,7 +230,8 @@ final class HomeViewController: UICollectionViewController {
             let layout = NSCollectionLayoutSection(group: group)
             layout.orthogonalScrollingBehavior = .continuousGroupLeadingBoundary
             layout.interGroupSpacing = Theme.Spacing.medium
-            layout.contentInsets = .init(top: Theme.Spacing.small, leading: inset, bottom: 0, trailing: inset)
+            layout.contentInsetsReference = .layoutMargins
+            layout.contentInsets = .init(top: Theme.Spacing.small, leading: 0, bottom: 0, trailing: 0)
             layout.boundarySupplementaryItems = [NSCollectionLayoutBoundarySupplementaryItem(
                 layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .estimated(28)),
                 elementKind: UICollectionView.elementKindSectionHeader,
@@ -385,8 +386,7 @@ final class HomeViewController: UICollectionViewController {
     // MARK: Presenting
 
     private func presentSettings() {
-        let settings = UINavigationController(rootViewController: SettingsViewController(context: context))
-        present(settings, animated: true)
+        present(SettingsViewController.makeSheet(context: context), animated: true)
     }
 
     private func presentSetup(_ kind: SourceKind) {

@@ -64,6 +64,7 @@ final class NowPlayingViewController: UIViewController {
     private var info: UIViewController?
 
     private var shownTrack: QueueItem.ID?
+    private var accent = UIColor.white
     private var isLiked = false
     private var ticker: Task<Void, Never>?
     private var lyricsTask: Task<Void, Never>?
@@ -72,6 +73,11 @@ final class NowPlayingViewController: UIViewController {
         self.context = context
         super.init(nibName: nil, bundle: nil)
         overrideUserInterfaceStyle = .dark
+        modalPresentationCapturesStatusBarAppearance = true
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        .lightContent
     }
 
     @available(*, unavailable)
@@ -129,7 +135,7 @@ final class NowPlayingViewController: UIViewController {
     private func buildCoverMode() {
         cover.backgroundColor = .clear
         coverFade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
-        coverFade.locations = [0, 0.72, 1]
+        coverFade.locations = [0, 0.7, 1]
         cover.layer.mask = coverFade
 
         titleLabel.font = .preferred(.title2, weight: .bold)
@@ -167,12 +173,22 @@ final class NowPlayingViewController: UIViewController {
         controls.spacing = Theme.Spacing.large
         controls.setCustomSpacing(Theme.Spacing.medium, after: titleRow)
 
-        let close = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
-        var closeConfiguration = UIButton.Configuration.plain()
-        closeConfiguration.image = UIImage(systemName: "chevron.down")
-        closeConfiguration.preferredSymbolConfigurationForImage = .init(pointSize: 17, weight: .semibold)
-        closeConfiguration.baseForegroundColor = .white
-        close.configuration = closeConfiguration
+        // A grabber, matching the pull-down dismissal; tapping it closes too.
+        let close = UIButton(type: .custom, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        let grabber = UIView()
+        grabber.backgroundColor = UIColor.white.withAlphaComponent(0.55)
+        grabber.layer.cornerRadius = 2.5
+        grabber.isUserInteractionEnabled = false
+        grabber.translatesAutoresizingMaskIntoConstraints = false
+        close.addSubview(grabber)
+        NSLayoutConstraint.activate([
+            grabber.widthAnchor.constraint(equalToConstant: 36),
+            grabber.heightAnchor.constraint(equalToConstant: 5),
+            grabber.centerXAnchor.constraint(equalTo: close.centerXAnchor),
+            grabber.centerYAnchor.constraint(equalTo: close.centerYAnchor),
+            close.widthAnchor.constraint(equalToConstant: 80),
+            close.heightAnchor.constraint(equalToConstant: 28),
+        ])
         close.accessibilityLabel = "关闭"
 
         view.addSubview(coverMode)
@@ -186,13 +202,14 @@ final class NowPlayingViewController: UIViewController {
             cover.topAnchor.constraint(equalTo: coverMode.topAnchor),
             cover.leadingAnchor.constraint(equalTo: coverMode.leadingAnchor),
             cover.trailingAnchor.constraint(equalTo: coverMode.trailingAnchor),
-            cover.heightAnchor.constraint(equalTo: cover.widthAnchor),
-            close.topAnchor.constraint(equalTo: guide.topAnchor, constant: 4),
-            close.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 8),
+            // The cover reaches down until its fade meets the title: no empty band between.
+            cover.heightAnchor.constraint(greaterThanOrEqualTo: cover.widthAnchor),
+            cover.bottomAnchor.constraint(equalTo: controls.topAnchor, constant: 72),
+            close.topAnchor.constraint(equalTo: guide.topAnchor, constant: 2),
+            close.centerXAnchor.constraint(equalTo: coverMode.centerXAnchor),
             controls.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 28),
             controls.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -28),
             controls.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -8),
-            controls.topAnchor.constraint(greaterThanOrEqualTo: cover.bottomAnchor, constant: -40),
         ])
     }
 
@@ -418,7 +435,10 @@ final class NowPlayingViewController: UIViewController {
                 accent: extracted.accent
             )
             self?.background.apply(palette)
-            self?.progress.setTint(palette.accent == .tintColor ? .white : palette.accent)
+            let accent = palette.accent == .tintColor || UIAccessibility.isDarkerSystemColorsEnabled ? .white : palette.accent
+            self?.accent = accent
+            self?.progress.setTint(accent)
+            self?.updateLikeButton()
         }
     }
 
@@ -426,6 +446,7 @@ final class NowPlayingViewController: UIViewController {
 
     private func updateLikeButton() {
         likeButton.configuration?.image = UIImage(systemName: isLiked ? "heart.fill" : "heart")
+        likeButton.configuration?.baseForegroundColor = isLiked ? accent : .white
         likeButton.accessibilityLabel = isLiked ? "取消喜欢" : "喜欢"
     }
 

@@ -44,7 +44,6 @@ final class LibraryViewController: UICollectionViewController {
     private var dataSource: UICollectionViewDiffableDataSource<Int, Item>!
     private var playlistObservation: Task<Void, Never>?
     private var trackObservation: Task<Void, Never>?
-    private let glow = TopGlowView()
 
     init(context: AppContext) {
         self.context = context
@@ -61,7 +60,6 @@ final class LibraryViewController: UICollectionViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         collectionView.backgroundColor = .systemBackground
-        collectionView.backgroundView = glow
         collectionView.collectionViewLayout = makeLayout()
         collectionView.refreshControl = UIRefreshControl(frame: .zero, primaryAction: UIAction { [weak self] _ in
             self?.syncAccounts()
@@ -81,10 +79,6 @@ final class LibraryViewController: UICollectionViewController {
         }
     }
 
-    override func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        glow.track(scrollView)
-    }
-
     // MARK: Layout
 
     private var showsGrid: Bool {
@@ -97,19 +91,18 @@ final class LibraryViewController: UICollectionViewController {
             let section: NSCollectionLayoutSection
             if showsGrid {
                 let columns = environment.container.effectiveContentSize.width > 500 ? 3 : 2
-                let item = NSCollectionLayoutItem(layoutSize: .init(
-                    widthDimension: .fractionalWidth(1 / CGFloat(columns)),
-                    heightDimension: .estimated(220)
-                ))
-                item.contentInsets = .init(top: 0, leading: 8, bottom: 0, trailing: 8)
+                let item = NSCollectionLayoutItem(layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .estimated(220)))
                 let group = NSCollectionLayoutGroup.horizontal(
                     layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .estimated(220)),
                     repeatingSubitem: item,
                     count: columns
                 )
+                group.interItemSpacing = .fixed(Theme.Spacing.standard)
                 section = NSCollectionLayoutSection(group: group)
                 section.interGroupSpacing = Theme.Spacing.large
-                section.contentInsets = .init(top: Theme.Spacing.small, leading: 8, bottom: Theme.Spacing.section, trailing: 8)
+                // Align with the large title: content sits on the layout margins.
+                section.contentInsetsReference = .layoutMargins
+                section.contentInsets = .init(top: Theme.Spacing.small, leading: 0, bottom: Theme.Spacing.section, trailing: 0)
             } else {
                 var list = UICollectionLayoutListConfiguration(appearance: .plain)
                 list.backgroundColor = .clear
@@ -121,6 +114,8 @@ final class LibraryViewController: UICollectionViewController {
                 alignment: .top
             )
             section.boundarySupplementaryItems = [header]
+            // The capsule bar spans the full width and insets itself.
+            section.supplementaryContentInsetsReference = .none
             return section
         }
     }

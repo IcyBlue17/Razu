@@ -6,6 +6,11 @@ public struct NetEaseServerProbe: Sendable {
     public struct Result: Hashable, Sendable {
         public var latency: Duration
         public var version: String?
+
+        public init(latency: Duration, version: String?) {
+            self.latency = latency
+            self.version = version
+        }
     }
 
     private struct VersionResponse: Decodable {

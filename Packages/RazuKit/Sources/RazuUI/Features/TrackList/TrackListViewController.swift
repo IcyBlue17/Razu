@@ -69,10 +69,91 @@ final class TrackListViewController: UICollectionViewController {
         collectionView.backgroundView = glow
         configureDataSource()
         startObserving()
+        navigationTitle.text = title
+        navigationTitle.font = .preferred(.headline, weight: .semibold)
+        navigationTitle.alpha = 0
+        navigationItem.titleView = navigationTitle
+        updateMoreMenu()
     }
+
+    /// The bar title stays hidden until the header's own title scrolls away.
+    private let navigationTitle = UILabel()
 
     override func scrollViewDidScroll(_ scrollView: UIScrollView) {
         glow.track(scrollView)
+        let header = collectionView.layoutAttributesForSupplementaryElement(
+            ofKind: UICollectionView.elementKindSectionHeader,
+            at: IndexPath(item: 0, section: 0)
+        )
+        // Roughly where the header's title sits: below the 220pt cover.
+        let threshold = (header?.frame.minY ?? 0) + 250
+        let visible = scrollView.contentOffset.y + scrollView.adjustedContentInset.top > threshold
+        guard visible != (navigationTitle.alpha > 0) else { return }
+        UIView.animate(withDuration: 0.2) { self.navigationTitle.alpha = visible ? 1 : 0 }
+    }
+
+    // MARK: More menu
+
+    private func updateMoreMenu() {
+        var actions: [UIMenuElement] = [
+            UIAction(title: "下载", image: UIImage(systemName: "arrow.down.circle")) { [weak self] _ in
+                self?.showBanner(.init(message: "下载功能即将加入"))
+            },
+            UIAction(title: "分享", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+                self?.share()
+            },
+        ]
+        if let playlist {
+            actions.append(contentsOf: playlistActions(playlist))
+        }
+        let button = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: actions))
+        button.accessibilityLabel = "更多"
+        navigationItem.rightBarButtonItem = button
+    }
+
+    private func playlistActions(_ playlist: Playlist) -> [UIMenuElement] {
+        let store = context.store
+        var actions: [UIMenuElement] = []
+        if playlist.kind == .razu {
+            actions.append(UIAction(title: "重命名", image: UIImage(systemName: "pencil")) { [weak self] _ in
+                self?.rename(playlist)
+            })
+        } else if playlist.syncMode != .none {
+            actions.append(UIAction(title: "断开同步，改为 Razu 歌单", image: UIImage(systemName: "link")) { _ in
+                Task { try? await store.detachPlaylist(playlist.id) }
+            })
+        }
+        if playlist.kind == .razu {
+            let delete = UIAction(title: "删除歌单", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+                Task {
+                    try? await store.deletePlaylist(playlist.id)
+                    self?.navigationController?.popViewController(animated: true)
+                }
+            }
+            actions.append(UIMenu(options: .displayInline, children: [delete]))
+        }
+        return actions
+    }
+
+    private func rename(_ playlist: Playlist) {
+        let alert = UIAlertController(title: "重命名歌单", message: nil, preferredStyle: .alert)
+        alert.addTextField { $0.text = playlist.name }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        let store = context.store
+        alert.addAction(UIAlertAction(title: "好", style: .default) { [weak self, weak alert] _ in
+            guard let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
+            Task { try? await store.renamePlaylist(playlist.id, to: name) }
+            self?.title = name
+            self?.navigationTitle.text = name
+        })
+        present(alert, animated: true)
+    }
+
+    private func share() {
+        let text = ([title ?? ""] + rows.prefix(30).map { "\($0.track.title) - \($0.track.artist)" }).joined(separator: "\n")
+        let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
+        present(sheet, animated: true)
     }
 
     // MARK: Data
@@ -179,6 +260,7 @@ final class TrackListViewController: UICollectionViewController {
         snapshot.reconfigureItems(rows.map(\.id).filter(existing.contains))
         snapshot.reloadSections([0])
         dataSource.apply(snapshot, animatingDifferences: !existing.isEmpty)
+        glow.follow(playlist?.artworkURL ?? rows.first?.artworkURL)
         updateEmptyState()
     }
 
@@ -391,7 +473,7 @@ final class TrackListHeaderView: UICollectionReusableView {
     }
 
     private static func button(title: String, symbol: String, prominent: Bool, action: @escaping () -> Void) -> UIButton {
-        var configuration: UIButton.Configuration = prominent ? .filled() : .gray()
+        var configuration: UIButton.Configuration = prominent ? .tinted() : .gray()
         configuration.title = title
         configuration.image = UIImage(systemName: symbol)
         configuration.imagePadding = 6

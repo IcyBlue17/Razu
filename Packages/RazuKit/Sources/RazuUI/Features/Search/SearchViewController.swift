@@ -31,7 +31,15 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
     }
 
     enum Section: Hashable {
-        case recent, trending, best, songs, library
+        case recent, trending, best, songs, albums, artists
+    }
+
+    /// An album or artist seen in the results, with the songs that named it.
+    struct Group: Hashable {
+        var title: String
+        var subtitle: String?
+        var artworkURL: URL?
+        var hits: [SearchHit]
     }
 
     enum Item: Hashable {
@@ -41,6 +49,8 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         case best(MergedSearchResult)
         case song(MergedSearchResult)
         case library(LibraryTrack)
+        case album(Group)
+        case artist(Group)
     }
 
     private let context: AppContext
@@ -50,6 +60,9 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
     private var trending: [String] = []
     private var results: [MergedSearchResult] = []
     private var libraryResults: [LibraryTrack] = []
+    private var albums: [Group] = []
+    private var artists: [Group] = []
+    private var ownPlaylists: [Playlist] = []
     private var sources: [Source] = []
     private var isSearching = false
     private var searchTask: Task<Void, Never>?
@@ -69,6 +82,9 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        Task { [weak self, store = context.store] in
+            self?.ownPlaylists = ((try? await store.playlists()) ?? []).filter { $0.kind == .razu }
+        }
         collectionView.backgroundColor = .systemBackground
         collectionView.keyboardDismissMode = .onDrag
         searchController.searchResultsUpdater = self
@@ -104,6 +120,32 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         }
     }
 
+    /// Albums and artists named by the results, best-ranked first.
+    private static func groups(from hits: [SearchHit]) -> (albums: [Group], artists: [Group]) {
+        let ordered = hits.sorted { ($0.rank, $0.source.priority) < ($1.rank, $1.source.priority) }
+        var albums: [String: Group] = [:]
+        var artists: [String: Group] = [:]
+        var albumOrder: [String] = []
+        var artistOrder: [String] = []
+        for hit in ordered {
+            if let album = hit.track.album, !album.isEmpty {
+                let key = "\(album)\u{1F}\(hit.track.artist)"
+                if albums[key] == nil {
+                    albumOrder.append(key)
+                    albums[key] = Group(title: album, subtitle: hit.track.artist, artworkURL: hit.track.artworkURL, hits: [])
+                }
+                albums[key]?.hits.append(hit)
+            }
+            let artist = hit.track.artist
+            if artists[artist] == nil {
+                artistOrder.append(artist)
+                artists[artist] = Group(title: artist, subtitle: "艺人", artworkURL: hit.track.artworkURL, hits: [])
+            }
+            artists[artist]?.hits.append(hit)
+        }
+        return (albumOrder.compactMap { albums[$0] }, artistOrder.compactMap { artists[$0] })
+    }
+
     /// Opens the screen with a query already typed (used by screenshots and deep links).
     func show(query: String) {
         loadViewIfNeeded()
@@ -132,6 +174,8 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         searchTask?.cancel()
         results = []
         libraryResults = []
+        albums = []
+        artists = []
         guard !query.isEmpty else {
             isSearching = false
             applySnapshot()
@@ -162,7 +206,10 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
             guard !Task.isCancelled, let self else { return }
             self.sources = sources
             results = SearchResultMerger().merge(hits)
-            libraryResults = libraryTracks
+            // Library songs already in the online results show once, as that result.
+            let onlineKeys = Set(results.map(\.primary.track.matchKey))
+            libraryResults = libraryTracks.filter { !onlineKeys.contains(MatchKey(title: $0.track.title, artist: $0.track.artist)) }
+            (albums, artists) = Self.groups(from: hits)
             isSearching = false
             applySnapshot()
         }
@@ -211,13 +258,18 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
                 snapshot.appendSections([.best])
                 snapshot.appendItems([.best(best)], toSection: .best)
             }
-            if results.count > 1 {
+            let songs = results.dropFirst().map(Item.song) + libraryResults.map(Item.library)
+            if !songs.isEmpty {
                 snapshot.appendSections([.songs])
-                snapshot.appendItems(results.dropFirst().map(Item.song), toSection: .songs)
+                snapshot.appendItems(songs, toSection: .songs)
             }
-            if !libraryResults.isEmpty {
-                snapshot.appendSections([.library])
-                snapshot.appendItems(libraryResults.map(Item.library), toSection: .library)
+            if !albums.isEmpty {
+                snapshot.appendSections([.albums])
+                snapshot.appendItems(albums.prefix(6).map(Item.album), toSection: .albums)
+            }
+            if !artists.isEmpty {
+                snapshot.appendSections([.artists])
+                snapshot.appendItems(artists.prefix(6).map(Item.artist), toSection: .artists)
             }
         }
         dataSource.apply(snapshot, animatingDifferences: false)
@@ -263,7 +315,8 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
                 let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(120))
                 let group = NSCollectionLayoutGroup.vertical(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
                 let layout = NSCollectionLayoutSection(group: group)
-                layout.contentInsets = .init(top: 0, leading: 16, bottom: 12, trailing: 16)
+                layout.contentInsetsReference = .layoutMargins
+                layout.contentInsets = .init(top: 0, leading: 0, bottom: 4, trailing: 0)
                 return layout
             }
             var list = UICollectionLayoutListConfiguration(appearance: .plain)
@@ -290,7 +343,8 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
             case .trending: "热门搜索"
             case .best: nil
             case .songs: "歌曲"
-            case .library: "资料库"
+            case .albums: "专辑"
+            case .artists: "艺人"
             }
             cell.contentConfiguration = content
         }
@@ -320,6 +374,7 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
     private func configure(_ cell: UICollectionViewListCell, _ item: Item) {
         var content = UIListContentConfiguration.subtitleCell()
         content.secondaryTextProperties.color = .secondaryLabel
+        cell.accessories = []
         switch item {
         case let .recent(text):
             content = .cell()
@@ -339,10 +394,20 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
             content.text = result.primary.track.title
             content.secondaryText = result.primary.track.artist
             applyArtwork(result.primary.track.artworkURL, to: &content, item: item)
+            cell.accessories = [moreAccessory { [weak self] in self?.songMenu(result) ?? UIMenu() }]
         case let .library(track):
             content.text = track.track.title
             content.secondaryText = track.track.artist
             applyArtwork(track.artworkURL, to: &content, item: item)
+            cell.accessories = [moreAccessory { [weak self] in self?.libraryMenu(track) ?? UIMenu() }]
+        case let .album(group), let .artist(group):
+            content.text = group.title
+            content.secondaryText = group.subtitle
+            applyArtwork(group.artworkURL, to: &content, item: item)
+            if case .artist = item {
+                content.imageProperties.cornerRadius = Theme.Size.rowArtwork / 2
+            }
+            cell.accessories = [.disclosureIndicator()]
         case .best:
             break
         }
@@ -381,6 +446,19 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         case let .best(result), let .song(result):
             context.preferences.rememberSearch(query)
             play(result.all)
+        case let .album(group), let .artist(group):
+            context.preferences.rememberSearch(query)
+            let store = context.store
+            let hits = group.hits
+            let content = TrackListViewController.Content.remote(title: group.title, load: {
+                var rows: [TrackRow] = []
+                for hit in hits {
+                    rows += try await RemoteTracks.rows([hit.track], from: hit.source.id, store: store)
+                }
+                var seen: Set<String> = []
+                return rows.filter { seen.insert($0.id).inserted }
+            })
+            navigationController?.pushViewController(TrackListViewController(content: content, context: context), animated: true)
         case let .library(track):
             context.preferences.rememberSearch(query)
             let quality = context.preferences.streamingQuality
@@ -391,31 +469,92 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
     /// Saves every version of the song to the library (so fallback works), then plays it,
     /// starting with `pinned` when the user picked a specific version.
     private func play(_ hits: [SearchHit], pinning pinned: SearchHit? = nil) {
+        withQueueItem(hits, pinning: pinned) { [context] item in
+            context.player.play([item], from: .init(title: "搜索"))
+        }
+    }
+
+    /// Saves every version of the song (so fallback works) and hands back a queue item,
+    /// starting with `pinned` when the user picked a specific version.
+    private func withQueueItem(_ hits: [SearchHit], pinning pinned: SearchHit? = nil, _ body: @escaping (QueueItem) -> Void) {
         let context = context
         Task { [weak self] in
             do {
-                var trackID: Track.ID?
-                var pinnedVariant: TrackVariant.ID?
-                for hit in hits {
-                    let variant = try await context.store.ingest(hit.track, from: hit.source.id)
-                    trackID = trackID ?? variant.trackID
-                    if hit == pinned {
-                        pinnedVariant = variant.id
-                    }
-                }
-                guard let trackID, let track = try await context.store.track(trackID) else { return }
-                let variants = try await context.store.variants(of: trackID)
-                guard let self else { return }
-                let row = TrackRow(LibraryTrack(track: track, variants: variants))
-                var item = row.queueItem(sources: sources, policy: nil, quality: context.preferences.streamingQuality)
-                if let pinnedVariant, let index = item.candidates.firstIndex(where: { $0.id == pinnedVariant }) {
+                guard let resolved = try await Self.resolve(hits, pinning: pinned, store: context.store), let self else { return }
+                var item = resolved.row.queueItem(sources: sources, policy: nil, quality: context.preferences.streamingQuality)
+                if let pinnedVariant = resolved.pinned, let index = item.candidates.firstIndex(where: { $0.id == pinnedVariant }) {
                     item.candidates.insert(item.candidates.remove(at: index), at: 0)
                 }
-                context.player.play([item], from: .init(title: "搜索"))
+                body(item)
             } catch {
                 self?.presentError(error)
             }
         }
+    }
+
+    private static func resolve(
+        _ hits: [SearchHit],
+        pinning pinned: SearchHit?,
+        store: LibraryStore
+    ) async throws -> (row: TrackRow, pinned: TrackVariant.ID?)? {
+        var trackID: Track.ID?
+        var pinnedVariant: TrackVariant.ID?
+        for hit in hits {
+            let variant = try await store.ingest(hit.track, from: hit.source.id)
+            trackID = trackID ?? variant.trackID
+            if hit == pinned {
+                pinnedVariant = variant.id
+            }
+        }
+        guard let trackID, let track = try await store.track(trackID) else { return nil }
+        let variants = try await store.variants(of: trackID)
+        return (TrackRow(LibraryTrack(track: track, variants: variants)), pinnedVariant)
+    }
+
+    // MARK: Menus
+
+    private func moreAccessory(_ menu: @escaping () -> UIMenu) -> UICellAccessory {
+        let button = UIButton(type: .system)
+        button.setImage(UIImage(systemName: "ellipsis"), for: .normal)
+        button.tintColor = .secondaryLabel
+        button.showsMenuAsPrimaryAction = true
+        button.accessibilityLabel = "更多"
+        // Built on open, so the menu always reflects the current playlists.
+        button.menu = UIMenu(children: [UIDeferredMenuElement.uncached { completion in completion(menu().children) }])
+        return .customView(configuration: .init(customView: button, placement: .trailing(), reservedLayoutWidth: .actual))
+    }
+
+    private func libraryMenu(_ track: LibraryTrack) -> UIMenu {
+        var menu = TrackMenu(row: TrackRow(track), context: context, sources: sources, playlist: nil, ownPlaylists: ownPlaylists, presenter: self)
+        menu.showArtist = { [weak self] track in
+            guard let self else { return }
+            navigationController?.pushViewController(TrackListViewController(content: .artist(track.artist), context: context), animated: true)
+        }
+        return menu.make()
+    }
+
+    /// The same shape as the song menu everywhere else; actions save the song first.
+    private func songMenu(_ result: MergedSearchResult) -> UIMenu {
+        let player = context.player
+        let hits = result.all
+        let playNext = UIAction(title: "下一首播放", image: UIImage(systemName: "text.line.first.and.arrowtriangle.forward")) { [weak self] _ in
+            self?.withQueueItem(hits) { player.playNext([$0]) }
+        }
+        let enqueue = UIAction(title: "加入队列", image: UIImage(systemName: "text.line.last.and.arrowtriangle.forward")) { [weak self] _ in
+            self?.withQueueItem(hits) { player.append([$0]) }
+        }
+        let quick = UIMenu(options: .displayInline, children: [playNext, enqueue])
+        quick.preferredElementSize = .medium
+        let store = context.store
+        let add = UIMenu(title: "添加到歌单", image: UIImage(systemName: "text.badge.plus"), children: ownPlaylists.map { playlist in
+            UIAction(title: playlist.name, image: UIImage(systemName: "music.note.list")) { [weak self] _ in
+                self?.withQueueItem(hits) { item in
+                    Task { try? await store.append([item.track.id], to: playlist.id) }
+                    self?.showBanner(.init(message: "已添加到「\(playlist.name)」"))
+                }
+            }
+        })
+        return UIMenu(children: [quick, add, versionsMenu(result)])
     }
 
     override func collectionView(
@@ -427,13 +566,11 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         switch item {
         case let .best(result), let .song(result):
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-                self?.versionsMenu(result)
+                self?.songMenu(result)
             }
         case let .library(track):
-            let context = context
-            let sources = sources
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-                TrackMenu(row: TrackRow(track), context: context, sources: sources, playlist: nil, ownPlaylists: [], presenter: self).make()
+                self?.libraryMenu(track)
             }
         default:
             return nil
@@ -453,10 +590,7 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
             action.subtitle = details.joined(separator: " · ")
             return action
         }
-        return UIMenu(children: [
-            UIAction(title: "播放", image: UIImage(systemName: "play")) { [weak self] _ in self?.play(result.all) },
-            UIMenu(title: "全部版本", image: UIImage(systemName: "square.stack.3d.up"), children: versions),
-        ])
+        return UIMenu(title: "播放来源", subtitle: result.primary.source.displayName, image: UIImage(systemName: "square.stack.3d.up"), children: versions)
     }
 }
 

@@ -71,7 +71,7 @@ final class AppleMusicSetupViewController: UITableViewController {
             return tokenCell
         }
         if indexPath.row == 1 {
-            return .action(status == .denied ? "在「设置」里允许访问" : "允许访问 Apple Music", symbol: "applelogo")
+            return .action(status == .denied ? "在「设置」里允许访问" : "允许访问 Apple Music", symbol: "music.note")
         }
         switch status {
         case .authorized: return .value("状态", "已授权", symbol: "checkmark.circle.fill", tint: .systemGreen)

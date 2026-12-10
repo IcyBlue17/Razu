@@ -62,7 +62,7 @@ final class HeadphonePill: UIView {
         material?.layer.cornerRadius = bounds.height / 2
     }
 
-    private static weak var current: HeadphonePill?
+    private weak static var current: HeadphonePill?
 
     /// Shows the pill over everything in `window`, replacing one already on screen.
     static func show(_ content: Content, in window: UIWindow) {
@@ -87,10 +87,12 @@ final class HeadphonePill: UIView {
         Task { @MainActor [weak pill] in
             try? await Task.sleep(for: .seconds(2.2))
             guard let pill else { return }
-            Theme.animate({
+            Theme.animate {
                 pill.alpha = 0
                 pill.transform = CGAffineTransform(translationX: 0, y: -16)
-            }, completion: { pill.removeFromSuperview() })
+            } completion: {
+                pill.removeFromSuperview()
+            }
         }
     }
 }
@@ -109,10 +111,18 @@ extension AudioSessionController.Output {
 
     var symbolName: String {
         let lower = name.lowercased()
-        if lower.contains("airpods max") { return "airpodsmax" }
-        if lower.contains("airpods pro") { return "airpodspro" }
-        if lower.contains("airpods") { return "airpods" }
-        if lower.contains("beats") { return "beats.headphones" }
+        if lower.contains("airpods max") {
+            return "airpodsmax"
+        }
+        if lower.contains("airpods pro") {
+            return "airpodspro"
+        }
+        if lower.contains("airpods") {
+            return "airpods"
+        }
+        if lower.contains("beats") {
+            return "beats.headphones"
+        }
         return "headphones"
     }
 

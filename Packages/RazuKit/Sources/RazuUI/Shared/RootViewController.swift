@@ -135,12 +135,24 @@ public final class RootViewController: UITabBarController {
                 let search = (selectedViewController as? UINavigationController)?.viewControllers.first as? SearchViewController
                 search?.show(query: "夜")
             }
+        case "search-empty":
+            selectedTab = tabs.first { $0 is UISearchTab }
         case "settings":
-            present(UINavigationController(rootViewController: SettingsViewController(context: context)), animated: false)
+            present(SettingsViewController.makeSheet(context: context), animated: false)
         case "netease":
-            present(SourceSetup.makeSheet(for: .netease, context: context), animated: false)
+            Task {
+                let source = try? await context.store.sources().first { $0.kind == .netease }
+                present(SourceSetup.makeSheet(for: .netease, context: context, source: source), animated: false)
+            }
         case "nowplaying":
             presentNowPlaying()
+        case "nowplaying-lyrics", "nowplaying-queue":
+            presentNowPlaying()
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                let segment: NowPlayingViewController.Segment = screen == "nowplaying-lyrics" ? .lyrics : .queue
+                (presentedViewController as? NowPlayingViewController)?.setMode(.segments, segment: segment)
+            }
         default:
             break
         }

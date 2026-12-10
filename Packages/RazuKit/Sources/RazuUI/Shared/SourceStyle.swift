@@ -15,9 +15,14 @@ extension SourceKind {
     var symbolName: String {
         switch self {
         case .netease: "cloud"
-        case .appleMusic: "applelogo"
+        case .appleMusic: "music.note"
         case .local: "iphone"
         }
+    }
+
+    /// Apple Music keeps its own pink; the others use the app tint.
+    var symbolTint: UIColor {
+        self == .appleMusic ? .systemPink : .tintColor
     }
 
     var connectPrompt: String {

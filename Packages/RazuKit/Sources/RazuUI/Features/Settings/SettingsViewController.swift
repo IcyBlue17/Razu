@@ -67,7 +67,9 @@ final class SettingsViewController: UITableViewController {
     }
 
     private func rebuild() {
-        sections = [sourcesSection(), playbackSection(), headphonesSection(), appearanceSection(), extrasSection(), aboutSection()]
+        sections = [
+            sourcesSection(), playbackSection(), headphonesSection(), appearanceSection(), extrasSection(), cacheSection(), aboutSection(),
+        ]
         tableView.reloadData()
     }
 
@@ -100,8 +102,9 @@ final class SettingsViewController: UITableViewController {
             }))
         }
         if sources.count > 1 {
+            let order = sources.map { $0.kind == .netease ? "网易云" : $0.displayName }.joined(separator: " › ")
             rows.append(Row(cell: {
-                let cell = UITableViewCell.value("来源优先级", nil)
+                let cell = UITableViewCell.value("来源优先级", order)
                 cell.accessoryType = .disclosureIndicator
                 cell.selectionStyle = .default
                 return cell
@@ -155,10 +158,6 @@ final class SettingsViewController: UITableViewController {
             Row(cell: {
                 .toggle("无版权时自动换来源", isOn: preferences.autoSwitchSource) { preferences.autoSwitchSource = $0 }
             }),
-            Row(cell: { .action("清除封面缓存", symbol: "trash") }, select: { [weak self] in
-                ImagePipeline.shared.cache.removeAll()
-                self?.showBanner(.init(message: "封面缓存已清除"))
-            }),
         ])
     }
 
@@ -195,6 +194,29 @@ final class SettingsViewController: UITableViewController {
             Row(cell: { .toggle("音量均衡", isOn: preferences.replayGain) { preferences.replayGain = $0 } }),
             Row(cell: { .toggle("无缝播放", isOn: preferences.gapless) { preferences.gapless = $0 } }),
         ])
+    }
+
+    private func cacheSection() -> Section {
+        let bytes = DataLoader.sharedUrlCache.currentDiskUsage + DataLoader.sharedUrlCache.currentMemoryUsage
+        let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        return Section(header: "缓存", footer: "封面图片会缓存在本机，清除后需要时会重新下载。", rows: [
+            Row(cell: {
+                let cell = UITableViewCell.value("清除封面缓存", size, symbol: "photo.stack")
+                cell.selectionStyle = .default
+                return cell
+            }, select: { [weak self] in self?.confirmClearCache(size: size) }),
+        ])
+    }
+
+    private func confirmClearCache(size: String) {
+        let alert = UIAlertController(title: "清除封面缓存？", message: "将释放约 \(size)。", preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "清除", style: .destructive) { [weak self] _ in
+            ImagePipeline.shared.cache.removeAll()
+            DataLoader.sharedUrlCache.removeAllCachedResponses()
+            self?.rebuild()
+        })
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        present(alert, animated: true)
     }
 
     private func aboutSection() -> Section {
@@ -328,6 +350,15 @@ final class SourcePriorityViewController: UITableViewController {
             try? await context.store.reorderSources(order)
             await context.sourcesDidChange()
         }
+    }
+}
+extension SettingsViewController {
+    /// Settings as a page sheet with a grabber, the same from Home and from the screenshot hook.
+    static func makeSheet(context: AppContext) -> UIViewController {
+        let navigation = UINavigationController(rootViewController: SettingsViewController(context: context))
+        navigation.modalPresentationStyle = .pageSheet
+        navigation.sheetPresentationController?.prefersGrabberVisible = true
+        return navigation
     }
 }
 #endif

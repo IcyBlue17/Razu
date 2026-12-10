@@ -96,6 +96,11 @@ extension UIColor {
         )
     }
 
+    func clampedBrightness(min lower: CGFloat, max upper: CGFloat) -> UIColor {
+        let c = hsba
+        return UIColor(hue: c.hue, saturation: c.saturation, brightness: Swift.min(Swift.max(c.brightness, lower), upper), alpha: 1)
+    }
+
     func lightened(by amount: CGFloat) -> UIColor {
         let c = hsba
         return UIColor(hue: c.hue, saturation: max(0, c.saturation - amount / 2), brightness: min(1, c.brightness + amount), alpha: 1)

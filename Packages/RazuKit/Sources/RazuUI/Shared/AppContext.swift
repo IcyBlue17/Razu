@@ -15,6 +15,8 @@ public struct AppContext {
     public let credentials: any CredentialStore
     public let preferences: AppPreferences
     public let sleepTimer: SleepTimer
+    /// Demo data (`-RazuDemo`): fake network answers where a screen would otherwise wait.
+    public let isDemo: Bool
     /// Rebuilds connectors after sources are added or edited.
     public let reloadSources: @MainActor () async -> Void
 
@@ -26,6 +28,7 @@ public struct AppContext {
         audioSession: AudioSessionController,
         credentials: any CredentialStore,
         preferences: AppPreferences,
+        isDemo: Bool = false,
         reloadSources: @escaping @MainActor () async -> Void
     ) {
         self.store = store
@@ -36,6 +39,7 @@ public struct AppContext {
         self.credentials = credentials
         self.preferences = preferences
         sleepTimer = SleepTimer(player: player)
+        self.isDemo = isDemo
         self.reloadSources = reloadSources
     }
 
