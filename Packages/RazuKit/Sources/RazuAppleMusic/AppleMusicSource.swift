@@ -7,7 +7,9 @@ import RazuCore
 ///
 /// Audio is DRM-protected and played by the system (`ApplicationMusicPlayer`), so
 /// `playableAsset` returns `.appleMusic(catalogID:)` and EQ never applies to these songs.
-public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolving, LyricsProviding {
+public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolving, LyricsProviding,
+    RecommendationProviding, LikeSyncing
+{
     public let source: Source
     public let capabilities: SourceCapabilities = [.playlists, .search, .lyrics, .wordTimedLyrics, .motionArtwork]
 
@@ -105,11 +107,82 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
         return items
     }
 
+    // MARK: Recommendations and likes
+
+    public func recommendations() async throws -> [Recommendation] {
+        let response = try await MusicPersonalRecommendationsRequest().response()
+        return response.recommendations.flatMap { group in
+            group.items.compactMap { item -> Recommendation? in
+                switch item {
+                case let .album(album):
+                    Recommendation(
+                        remoteID: album.id.rawValue,
+                        title: album.title,
+                        subtitle: album.artistName,
+                        artworkURL: album.artwork?.url(width: 600, height: 600),
+                        kind: .album
+                    )
+                case let .playlist(playlist):
+                    Recommendation(
+                        remoteID: playlist.id.rawValue,
+                        title: playlist.name,
+                        subtitle: playlist.curatorName,
+                        artworkURL: playlist.artwork?.url(width: 600, height: 600),
+                        kind: .playlist
+                    )
+                default:
+                    nil
+                }
+            }
+        }
+    }
+
+    public func tracks(in recommendation: Recommendation) async throws -> [RemoteTrack] {
+        let id = MusicItemID(recommendation.remoteID)
+        switch recommendation.kind {
+        case let .track(track):
+            return [track]
+        case .album:
+            let request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
+            guard let album = try await request.response().items.first else { throw SourceError.notFound }
+            let tracks = try await Self.allItems(try await album.with([.tracks]).tracks ?? [])
+            return tracks.compactMap(\.songRemoteTrack)
+        case .playlist:
+            let request = MusicCatalogResourceRequest<MusicKit.Playlist>(matching: \.id, equalTo: id)
+            guard let playlist = try await request.response().items.first else { throw SourceError.notFound }
+            let tracks = try await Self.allItems(try await playlist.with([.tracks]).tracks ?? [])
+            return tracks.compactMap(\.songRemoteTrack)
+        case .station:
+            return []
+        }
+    }
+
+    /// "Love" in Apple Music is a rating of 1 on the song.
+    public func setLiked(_ liked: Bool, remoteID: String) async throws {
+        guard let url = URL(string: "https://api.music.apple.com/v1/me/ratings/songs/\(remoteID)") else { return }
+        var request = URLRequest(url: url)
+        if liked {
+            request.httpMethod = "PUT"
+            request.httpBody = Data(#"{"type":"rating","attributes":{"value":1}}"#.utf8)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        } else {
+            request.httpMethod = "DELETE"
+        }
+        _ = try await MusicDataRequest(urlRequest: request).response()
+    }
+
     private func storefront() async throws -> String {
         if let configuredStorefront {
             return configuredStorefront
         }
         return try await MusicDataRequest.currentCountryCode
+    }
+}
+
+extension MusicKit.Track {
+    var songRemoteTrack: RemoteTrack? {
+        guard case let .song(song) = self else { return nil }
+        return song.remoteTrack
     }
 }
 
@@ -126,6 +199,13 @@ extension Song {
         return id.rawValue
     }
 
+    var appleQuality: AudioQuality {
+        let variants = audioVariants ?? []
+        let tier: AudioQuality.Tier = variants.contains(.highResolutionLossless) ? .hiRes
+            : variants.contains(.lossless) ? .lossless : .high
+        return AudioQuality(tier: tier, isSpatial: variants.contains(.dolbyAtmos))
+    }
+
     var remoteTrack: RemoteTrack {
         // Prefer the catalog id: lyrics and motion artwork only exist for catalog songs.
         RemoteTrack(
@@ -136,7 +216,8 @@ extension Song {
             duration: duration,
             isrc: isrc,
             artworkURL: artwork?.url(width: 600, height: 600),
-            quality: audioVariants?.contains(.lossless) == true ? AudioQuality(tier: .lossless) : AudioQuality(tier: .high),
+            quality: appleQuality,
+            format: audioVariants?.contains(.lossless) == true ? "ALAC" : "AAC",
             availability: .playable
         )
     }

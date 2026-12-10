@@ -10,6 +10,10 @@ public struct TrackVariant: Identifiable, Hashable, Codable, Sendable {
     /// The song's identifier inside its source (NetEase song id, Apple Music catalog id, file path…).
     public var remoteID: String
     public var quality: AudioQuality?
+    /// Container or codec as the source reports it, e.g. "FLAC" or "AAC".
+    public var format: String?
+    /// This variant's own length; versions on different sources can differ slightly.
+    public var duration: TimeInterval?
     public var availability: Availability
     /// 1.0 when the variant was linked by hand or by ISRC; lower when matched by name.
     public var matchConfidence: Double
@@ -22,6 +26,8 @@ public struct TrackVariant: Identifiable, Hashable, Codable, Sendable {
         sourceID: Source.ID,
         remoteID: String,
         quality: AudioQuality? = nil,
+        format: String? = nil,
+        duration: TimeInterval? = nil,
         availability: Availability = .unknown,
         matchConfidence: Double = 1,
         artworkURL: URL? = nil,
@@ -32,6 +38,8 @@ public struct TrackVariant: Identifiable, Hashable, Codable, Sendable {
         self.sourceID = sourceID
         self.remoteID = remoteID
         self.quality = quality
+        self.format = format
+        self.duration = duration
         self.availability = availability
         self.matchConfidence = matchConfidence
         self.artworkURL = artworkURL

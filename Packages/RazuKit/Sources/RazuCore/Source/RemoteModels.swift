@@ -10,6 +10,7 @@ public struct RemoteTrack: Hashable, Sendable {
     public var isrc: String?
     public var artworkURL: URL?
     public var quality: AudioQuality?
+    public var format: String?
     public var availability: Availability
 
     public init(
@@ -21,6 +22,7 @@ public struct RemoteTrack: Hashable, Sendable {
         isrc: String? = nil,
         artworkURL: URL? = nil,
         quality: AudioQuality? = nil,
+        format: String? = nil,
         availability: Availability = .unknown
     ) {
         self.remoteID = remoteID
@@ -31,6 +33,7 @@ public struct RemoteTrack: Hashable, Sendable {
         self.isrc = isrc
         self.artworkURL = artworkURL
         self.quality = quality
+        self.format = format
         self.availability = availability
     }
 
@@ -63,4 +66,28 @@ public enum PlayableAsset: Hashable, Sendable {
     case url(URL, headers: [String: String] = [:])
     /// A song only the system Apple Music player can play (DRM). Carries the catalog id.
     case appleMusic(catalogID: String)
+}
+
+/// One tile on a recommendation shelf.
+public struct Recommendation: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        case track(RemoteTrack)
+        case playlist
+        case album
+        case station
+    }
+
+    public var remoteID: String
+    public var title: String
+    public var subtitle: String?
+    public var artworkURL: URL?
+    public var kind: Kind
+
+    public init(remoteID: String, title: String, subtitle: String? = nil, artworkURL: URL? = nil, kind: Kind) {
+        self.remoteID = remoteID
+        self.title = title
+        self.subtitle = subtitle
+        self.artworkURL = artworkURL
+        self.kind = kind
+    }
 }

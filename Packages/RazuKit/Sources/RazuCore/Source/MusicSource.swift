@@ -34,6 +34,22 @@ public protocol LyricsProviding: MusicSource {
     func lyrics(for remoteID: String) async throws -> Lyrics?
 }
 
+/// Personalised picks, e.g. NetEase's daily songs or Apple Music's "For You".
+public protocol RecommendationProviding: MusicSource {
+    func recommendations() async throws -> [Recommendation]
+    func tracks(in recommendation: Recommendation) async throws -> [RemoteTrack]
+}
+
+/// Liking a song in Razu likes it on its source too.
+public protocol LikeSyncing: MusicSource {
+    func setLiked(_ liked: Bool, remoteID: String) async throws
+}
+
+/// Popular searches, shown when the search field is empty.
+public protocol TrendingSearchProviding: MusicSource {
+    func trendingSearches() async throws -> [String]
+}
+
 public struct SourceCapabilities: OptionSet, Hashable, Sendable {
     public let rawValue: Int
     public init(rawValue: Int) {

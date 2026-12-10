@@ -136,3 +136,32 @@ enum NetEaseDTO {
         var nickname: String?
     }
 }
+
+extension NetEaseDTO {
+    struct DailySongs: Decodable {
+        struct Payload: Decodable {
+            var dailySongs: [Song]
+        }
+
+        var data: Payload
+    }
+
+    struct RecommendedPlaylists: Decodable {
+        struct Item: Decodable {
+            var id: Int
+            var name: String
+            var picUrl: URL?
+            var copywriter: String?
+        }
+
+        var recommend: [Item]?
+    }
+
+    struct HotSearches: Decodable {
+        struct Item: Decodable {
+            var searchWord: String
+        }
+
+        var data: [Item]
+    }
+}

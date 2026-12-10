@@ -14,6 +14,10 @@ public struct Track: Identifiable, Hashable, Codable, Sendable {
     public var isrc: String?
     /// Normalised title + artist, used to find the same song on another source.
     public var matchKey: MatchKey
+    /// The variant to use everywhere unless a playlist row pins another one.
+    public var preferredVariantID: TrackVariant.ID?
+    public var isLiked: Bool
+    public var addedAt: Date
 
     public init(
         id: ID = ID(),
@@ -21,7 +25,10 @@ public struct Track: Identifiable, Hashable, Codable, Sendable {
         artist: String,
         album: String? = nil,
         duration: TimeInterval? = nil,
-        isrc: String? = nil
+        isrc: String? = nil,
+        preferredVariantID: TrackVariant.ID? = nil,
+        isLiked: Bool = false,
+        addedAt: Date = .now
     ) {
         self.id = id
         self.title = title
@@ -30,5 +37,8 @@ public struct Track: Identifiable, Hashable, Codable, Sendable {
         self.duration = duration
         self.isrc = isrc
         matchKey = MatchKey(title: title, artist: artist)
+        self.preferredVariantID = preferredVariantID
+        self.isLiked = isLiked
+        self.addedAt = addedAt
     }
 }

@@ -92,3 +92,27 @@ struct LibraryStoreTests {
         #expect(Set(items.flatMap(\.variants).map(\.sourceID)) == [netease.id, local.id])
     }
 }
+
+struct LibraryBrowseTests {
+    @Test func groupsAlbumsAndArtistsAndRemembersPreferences() async throws {
+        let store = try LibraryStore(database: AppDatabase.inMemory())
+        let source = Source(kind: .netease, displayName: "NetEase", priority: 0, configuration: .local)
+        try await store.save(source)
+        let first = try await store.ingest(RemoteTrack(remoteID: "1", title: "晴天", artist: "周杰伦", album: "叶惠美"), from: source.id)
+        _ = try await store.ingest(RemoteTrack(remoteID: "2", title: "东风破", artist: "周杰伦", album: "叶惠美"), from: source.id)
+
+        let albums = try await store.albums()
+        #expect(albums.map(\.title) == ["叶惠美"])
+        #expect(albums.first?.trackCount == 2)
+        #expect(try await store.artists().map(\.name) == ["周杰伦"])
+
+        try await store.setPreferredVariant(first.id, for: first.trackID)
+        try await store.setLiked(true, for: first.trackID)
+        let track = try #require(try await store.track(first.trackID))
+        #expect(track.preferredVariantID == first.id)
+        #expect(track.isLiked)
+
+        try await store.recordPlay(of: first.trackID, from: nil)
+        #expect(try await store.lastPlay()?.track.track.title == "晴天")
+    }
+}

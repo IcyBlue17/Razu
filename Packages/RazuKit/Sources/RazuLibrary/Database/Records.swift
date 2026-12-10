@@ -9,6 +9,7 @@ extension Track: FetchableRecord, PersistableRecord {}
 extension TrackVariant: FetchableRecord, PersistableRecord {}
 extension Playlist: FetchableRecord, PersistableRecord {}
 extension PlaylistEntry: FetchableRecord, PersistableRecord {}
+extension PlayEvent: FetchableRecord, PersistableRecord {}
 
 extension EntityID: DatabaseValueConvertible {}
 extension FractionalIndex: DatabaseValueConvertible {}
@@ -33,4 +34,9 @@ enum Columns {
     static let name = Column("name")
     static let kind = Column("kind")
     static let updatedAt = Column("updatedAt")
+    static let addedAt = Column("addedAt")
+    static let playedAt = Column("playedAt")
+    static let album = Column("album")
+    static let artist = Column("artist")
+    static let title = Column("title")
 }

@@ -15,6 +15,11 @@ public struct PlaylistItem: Identifiable, Hashable, Sendable {
         entry.pinnedVariantID.flatMap { id in variants.first { $0.id == id } }
     }
 
+    /// The row's pin, else the track's app-wide preference. Feed this to `VariantResolver`.
+    public var effectivePin: TrackVariant.ID? {
+        entry.pinnedVariantID ?? track.preferredVariantID
+    }
+
     public init(entry: PlaylistEntry, track: Track, variants: [TrackVariant]) {
         self.entry = entry
         self.track = track

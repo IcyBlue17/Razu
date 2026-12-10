@@ -4,7 +4,9 @@ import RazuLyrics
 import Synchronization
 
 /// NetEase Cloud Music through the user's own NeteaseCloudMusicApi server.
-public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, LyricsProviding {
+public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, LyricsProviding,
+    RecommendationProviding, LikeSyncing, TrendingSearchProviding
+{
     public let source: Source
     public let capabilities: SourceCapabilities = [
         .playlists, .playlistEditing, .search, .lyrics, .wordTimedLyrics, .audioProcessing,
@@ -118,6 +120,45 @@ public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, L
         guard let lrc = response.lrc?.lyric, !lrc.isEmpty else { return nil }
         let lyrics = LRCParser.parse(lrc)
         return translation.map { LRCParser.merging(translation: $0, into: lyrics) } ?? lyrics
+    }
+
+    // MARK: Recommendations, likes, trending
+
+    /// Daily songs first, then the daily recommended playlists.
+    public func recommendations() async throws -> [Recommendation] {
+        async let songs = client.get("recommend/songs", as: NetEaseDTO.DailySongs.self)
+        async let playlists = client.get("recommend/resource", as: NetEaseDTO.RecommendedPlaylists.self)
+
+        let daily = try await songs.data.dailySongs.map { song in
+            let track = song.remoteTrack(privilege: nil)
+            return Recommendation(
+                remoteID: track.remoteID,
+                title: track.title,
+                subtitle: track.artist,
+                artworkURL: track.artworkURL,
+                kind: .track(track)
+            )
+        }
+        let lists = ((try? await playlists.recommend) ?? []).map { item in
+            Recommendation(remoteID: String(item.id), title: item.name, subtitle: item.copywriter, artworkURL: item.picUrl, kind: .playlist)
+        }
+        return daily + lists
+    }
+
+    public func tracks(in recommendation: Recommendation) async throws -> [RemoteTrack] {
+        switch recommendation.kind {
+        case let .track(track): [track]
+        case .playlist: try await tracks(inPlaylist: recommendation.remoteID)
+        case .album, .station: []
+        }
+    }
+
+    public func setLiked(_ liked: Bool, remoteID: String) async throws {
+        _ = try await client.get("like", ["id": remoteID, "like": liked ? "true" : "false"], as: NetEaseDTO.Status.self)
+    }
+
+    public func trendingSearches() async throws -> [String] {
+        try await client.get("search/hot/detail", as: NetEaseDTO.HotSearches.self).data.map(\.searchWord)
     }
 
     // MARK: Account

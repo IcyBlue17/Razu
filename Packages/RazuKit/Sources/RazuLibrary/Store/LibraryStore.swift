@@ -10,7 +10,7 @@ public struct LibraryStore: Sendable {
         self.database = database
     }
 
-    private var writer: any DatabaseWriter {
+    var writer: any DatabaseWriter {
         database.writer
     }
 }

@@ -22,6 +22,10 @@ enum Schema {
                 t.column("duration", .double)
                 t.column("isrc", .text).indexed()
                 t.column("matchKey", .text).notNull().indexed()
+                // No FK: trackVariant references track, and SQLite can't add the cycle cleanly.
+                t.column("preferredVariantID", .text)
+                t.column("isLiked", .boolean).notNull().defaults(to: false)
+                t.column("addedAt", .datetime).notNull()
             }
 
             try db.create(table: "trackVariant") { t in
@@ -32,6 +36,8 @@ enum Schema {
                     .references("source", onDelete: .cascade)
                 t.column("remoteID", .text).notNull()
                 t.column("quality", .text)
+                t.column("format", .text)
+                t.column("duration", .double)
                 t.column("availability", .text).notNull()
                 t.column("matchConfidence", .double).notNull()
                 t.column("artworkURL", .text)
@@ -65,6 +71,15 @@ enum Schema {
                     .references("trackVariant", onDelete: .setNull)
                 t.column("addedAt", .datetime).notNull()
             }
+            try db.create(table: "playEvent") { t in
+                t.primaryKey("id", .text)
+                t.column("trackID", .text).notNull().indexed()
+                    .references("track", onDelete: .cascade)
+                t.column("playlistID", .text)
+                    .references("playlist", onDelete: .setNull)
+                t.column("playedAt", .datetime).notNull().indexed()
+            }
+
             try db.create(index: "playlistEntry_on_playlistID_position", on: "playlistEntry", columns: ["playlistID", "position"])
         }
 

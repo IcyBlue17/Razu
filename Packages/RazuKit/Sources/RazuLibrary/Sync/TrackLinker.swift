@@ -11,6 +11,8 @@ struct TrackLinker {
             .filter(Columns.sourceID == sourceID && Columns.remoteID == remote.remoteID)
             .fetchOne(db) {
             variant.quality = remote.quality ?? variant.quality
+            variant.format = remote.format ?? variant.format
+            variant.duration = remote.duration ?? variant.duration
             variant.availability = remote.availability
             variant.artworkURL = remote.artworkURL ?? variant.artworkURL
             variant.lastCheckedAt = .now
@@ -25,6 +27,8 @@ struct TrackLinker {
             sourceID: sourceID,
             remoteID: remote.remoteID,
             quality: remote.quality,
+            format: remote.format,
+            duration: remote.duration,
             availability: remote.availability,
             matchConfidence: confidence,
             artworkURL: remote.artworkURL,
