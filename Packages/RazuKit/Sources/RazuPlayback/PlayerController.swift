@@ -1,0 +1,157 @@
+#if os(iOS)
+import Foundation
+import Observation
+import RazuCore
+
+/// The app's single player. Owns the queue, picks an engine per song and falls back
+/// to the next variant when one fails.
+@MainActor
+@Observable
+public final class PlayerController {
+    public enum State: Equatable, Sendable {
+        case idle
+        case loading
+        case playing
+        case paused
+        /// Every candidate of the current song failed.
+        case failed(message: String)
+    }
+
+    public private(set) var queue = PlaybackQueue()
+    public private(set) var state: State = .idle
+    /// The variant actually playing, which may differ from the first candidate after a fallback.
+    public private(set) var currentVariant: TrackVariant?
+    public var quality: QualityPreference = .best
+
+    public var elapsed: TimeInterval { activeEngine?.currentTime ?? 0 }
+    public var duration: TimeInterval? { activeEngine?.duration ?? queue.current?.track.duration }
+
+    @ObservationIgnored private let registry: SourceRegistry
+    @ObservationIgnored private let engines: [any PlaybackEngine]
+    @ObservationIgnored private var activeEngine: (any PlaybackEngine)?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+
+    public init(registry: SourceRegistry) {
+        self.registry = registry
+        self.engines = [AVPlayerEngine(), MusicKitEngine()]
+        for engine in engines {
+            engine.onEvent = { [weak self] event in self?.handle(event) }
+        }
+    }
+
+    // MARK: Queue
+
+    public func play(_ items: [QueueItem], startingAt index: Int = 0) {
+        queue.replace(with: items, startingAt: index)
+        loadCurrent()
+    }
+
+    public func playNext(_ items: [QueueItem]) { queue.playNext(items) }
+    public func append(_ items: [QueueItem]) { queue.append(items) }
+
+    public func setRepeatMode(_ mode: PlaybackQueue.RepeatMode) { queue.repeatMode = mode }
+    public func setShuffled(_ shuffled: Bool) { queue.setShuffled(shuffled) }
+
+    public func jump(to id: QueueItem.ID) {
+        queue.jump(to: id)
+        loadCurrent()
+    }
+
+    // MARK: Transport
+
+    public func togglePlayPause() {
+        switch state {
+        case .playing: pause()
+        case .paused: resume()
+        case .idle, .failed: loadCurrent()
+        case .loading: break
+        }
+    }
+
+    public func pause() {
+        activeEngine?.pause()
+        if state == .playing { state = .paused }
+    }
+
+    public func resume() {
+        activeEngine?.play()
+        if state == .paused { state = .playing }
+    }
+
+    public func next() {
+        queue.advance(userInitiated: true)
+        loadCurrent()
+    }
+
+    /// Restarts the song when more than three seconds in, like every other player.
+    public func previous() {
+        if elapsed > 3 {
+            seek(to: 0)
+        } else {
+            queue.goBack()
+            loadCurrent()
+        }
+    }
+
+    public func seek(to time: TimeInterval) {
+        activeEngine?.seek(to: time)
+    }
+
+    // MARK: Loading
+
+    private func loadCurrent() {
+        loadTask?.cancel()
+        activeEngine?.stop()
+        activeEngine = nil
+        currentVariant = nil
+
+        guard let item = queue.current else {
+            state = .idle
+            return
+        }
+        state = .loading
+        loadTask = Task { await load(item) }
+    }
+
+    private func load(_ item: QueueItem) async {
+        var lastError: (any Error)?
+        for variant in item.candidates {
+            guard !Task.isCancelled else { return }
+            do {
+                guard let resolver = registry[variant.sourceID] as? any StreamResolving else { continue }
+                let asset = try await resolver.playableAsset(for: variant.remoteID, quality: quality)
+                guard let engine = engines.first(where: { $0.canPlay(asset) }) else { continue }
+                try await engine.load(asset)
+                guard !Task.isCancelled else { return }
+
+                activeEngine = engine
+                currentVariant = variant
+                engine.play()
+                state = .playing
+                return
+            } catch {
+                lastError = error
+            }
+        }
+        state = .failed(message: lastError.map { String(describing: $0) } ?? "没有可播放的来源")
+    }
+
+    private func handle(_ event: EngineEvent) {
+        switch event {
+        case .finished:
+            queue.advance()
+            loadCurrent()
+        case let .failed(error):
+            // A stream died mid-song: retry the remaining candidates from where we are.
+            guard let item = queue.current, let failed = currentVariant else {
+                state = .failed(message: String(describing: error))
+                return
+            }
+            let remaining = Array(item.candidates.drop(while: { $0.id != failed.id }).dropFirst())
+            loadTask?.cancel()
+            state = .loading
+            loadTask = Task { await load(QueueItem(track: item.track, candidates: remaining)) }
+        }
+    }
+}
+#endif

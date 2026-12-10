@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Domain, persistence, lyrics and connector logic: fast and cheap on Linux.
+  package-tests:
+    name: Package tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install SQLite headers
+        run: apt-get update -qq && apt-get install -y -qq libsqlite3-dev
+      - uses: actions/cache@v4
+        with:
+          path: Packages/RazuKit/.build
+          key: spm-linux-${{ hashFiles('Packages/RazuKit/Package.resolved', 'Packages/RazuKit/Package.swift') }}
+      - name: Test
+        run: swift test --package-path Packages/RazuKit --parallel
+
+  lint:
+    name: Lint
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: brew install swiftformat swiftlint
+      - name: SwiftFormat
+        run: swiftformat --lint --reporter github-actions-log .
+      - name: SwiftLint
+        run: swiftlint lint --reporter github-actions-logging
+
+  app:
+    name: Build app, screenshots, unsigned IPA
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - name: Generate project
+        run: brew install xcodegen xcbeautify && xcodegen generate
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: spm-macos-${{ hashFiles('Packages/RazuKit/Package.swift', 'project.yml') }}
+
+      - name: Pick a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run UI tests (screenshots)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Razu.xcodeproj -scheme Razu \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath build/UITests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p build/screenshots
+          xcrun xcresulttool export attachments --path build/UITests.xcresult --output-path build/screenshots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
+
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Razu.xcodeproj -scheme Razu -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | xcbeautify --renderer github-actions
+          mkdir -p build/ipa/Payload
+          cp -R build/device/Build/Products/Release-iphoneos/Razu.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../Razu-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Razu-unsigned-ipa
+          path: build/Razu-unsigned.ipa

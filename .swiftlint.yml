@@ -1,0 +1,32 @@
+included:
+  - App
+  - Packages/RazuKit/Sources
+  - Packages/RazuKit/Tests
+  - UITests
+excluded:
+  - Packages/RazuKit/.build
+
+# SwiftFormat owns layout; SwiftLint only checks for code smells.
+disabled_rules:
+  - trailing_comma
+  - opening_brace
+  - line_length
+  - identifier_name
+  - nesting
+  - todo
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - sorted_imports
+  - unused_import
+  - weak_delegate
+
+force_unwrapping:
+  severity: warning
+type_body_length:
+  warning: 300
+file_length:
+  warning: 500
