@@ -17,14 +17,20 @@ final class SourcesViewController: UITableViewController {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .add, menu: UIMenu(children: [
             UIAction(title: "网易云音乐（自建 API）") { [weak self] _ in self?.addNetEase() },
-            UIAction(title: "Apple Music") { [weak self] _ in self?.addSource(.appleMusic, name: "Apple Music", configuration: .appleMusic(storefront: nil)) },
+            UIAction(title: "Apple Music") { [weak self] _ in self?.addSource(
+                .appleMusic,
+                name: "Apple Music",
+                configuration: .appleMusic(storefront: nil)
+            ) },
             UIAction(title: "本地音乐") { [weak self] _ in self?.addSource(.local, name: "本地音乐", configuration: .local) },
         ]))
         navigationItem.leftBarButtonItem = editButtonItem
@@ -36,7 +42,7 @@ final class SourcesViewController: UITableViewController {
     }
 
     private func reload() async {
-        sources = (try? await context.store.sources()) ?? []
+        sources = await (try? context.store.sources()) ?? []
         tableView.reloadData()
         for source in sources {
             statuses[source.id] = await context.registry[source.id]?.connectionStatus()

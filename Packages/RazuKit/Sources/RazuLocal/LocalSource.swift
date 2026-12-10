@@ -34,7 +34,7 @@ public final class LocalSource: StreamResolving {
     public func scan() async throws -> [RemoteTrack] {
         var tracks: [RemoteTrack] = []
         for url in audioFiles() {
-            tracks.append(await Self.metadata(for: url, remoteID: relativePath(of: url)))
+            await tracks.append(Self.metadata(for: url, remoteID: relativePath(of: url)))
         }
         return tracks
     }
@@ -73,8 +73,8 @@ public final class LocalSource: StreamResolving {
             for item in items {
                 guard let key = item.commonKey else { continue }
                 switch key {
-                case .commonKeyTitle: track.title = (try? await item.load(.stringValue)) ?? track.title
-                case .commonKeyArtist: track.artist = (try? await item.load(.stringValue)) ?? track.artist
+                case .commonKeyTitle: track.title = await (try? item.load(.stringValue)) ?? track.title
+                case .commonKeyArtist: track.artist = await (try? item.load(.stringValue)) ?? track.artist
                 case .commonKeyAlbumName: track.album = try? await item.load(.stringValue)
                 default: break
                 }

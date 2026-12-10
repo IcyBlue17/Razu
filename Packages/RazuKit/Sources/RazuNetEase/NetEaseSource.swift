@@ -18,7 +18,7 @@ public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, L
         self.source = source
         self.credentials = credentials
         let key = source.credentialKey ?? CredentialKey.neteaseCookie(source.id)
-        self.client = NetEaseClient(
+        client = NetEaseClient(
             serverURL: serverURL,
             transport: transport,
             cookie: { [credentials] in try? credentials.secret(for: key) }
@@ -59,7 +59,9 @@ public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, L
             )
             let privileges = Dictionary((page.privileges ?? []).map { ($0.id, $0) }) { first, _ in first }
             tracks += page.songs.map { $0.remoteTrack(privilege: privileges[$0.id]) }
-            if page.songs.count < pageSize { return tracks }
+            if page.songs.count < pageSize {
+                return tracks
+            }
         }
     }
 
@@ -117,7 +119,9 @@ public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, L
     // MARK: Account
 
     private func userID() async throws -> Int {
-        if let cached = cachedUserID.withLock({ $0 }) { return cached }
+        if let cached = cachedUserID.withLock({ $0 }) {
+            return cached
+        }
         let status = try await client.get("login/status", as: NetEaseDTO.LoginStatus.self)
         guard let profile = status.data.profile else { throw SourceError.notSignedIn }
         cachedUserID.withLock { $0 = profile.userId }

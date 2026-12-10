@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import RazuCore
 @testable import RazuLyrics
+import Testing
 
 struct LRCParserTests {
     @Test func parsesRepeatedTimestampsAndSorts() {
@@ -64,7 +64,7 @@ struct TTMLParserTests {
     }
 
     @Test func parsesSyllablesSpacingAndTranslations() throws {
-        let lyrics = try TTMLParser.parse(try fixture())
+        let lyrics = try TTMLParser.parse(fixture())
         #expect(lyrics.timing == .word)
 
         let main = lyrics.lines.filter { !$0.isSecondaryVoice }
@@ -75,7 +75,7 @@ struct TTMLParserTests {
     }
 
     @Test func separatesBackgroundVocals() throws {
-        let lyrics = try TTMLParser.parse(try fixture())
+        let lyrics = try TTMLParser.parse(fixture())
         let background = lyrics.lines.filter(\.isSecondaryVoice)
         #expect(background.map(\.text) == ["(hey hey)"])
         #expect(background[0].start == 3)

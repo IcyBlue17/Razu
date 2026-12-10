@@ -22,7 +22,7 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
             configuredStorefront = nil
         }
         let sourceID = source.id
-        self.amp = AMPClient(transport: transport) { [credentials] in
+        amp = AMPClient(transport: transport) { [credentials] in
             guard
                 let developer = try? credentials.secret(for: CredentialKey.appleMusicDeveloperToken(sourceID)),
                 let user = try? credentials.secret(for: CredentialKey.appleMusicMediaUserToken(sourceID))
@@ -86,15 +86,17 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
     }
 
     public func lyrics(for remoteID: String) async throws -> Lyrics? {
-        try await amp.lyrics(songID: remoteID, storefront: try await storefront())
+        try await amp.lyrics(songID: remoteID, storefront: storefront())
     }
 
     public func motionArtwork(albumID: String) async throws -> URL? {
-        try await amp.motionArtwork(albumID: albumID, storefront: try await storefront())
+        try await amp.motionArtwork(albumID: albumID, storefront: storefront())
     }
 
     private func storefront() async throws -> String {
-        if let configuredStorefront { return configuredStorefront }
+        if let configuredStorefront {
+            return configuredStorefront
+        }
         return try await MusicDataRequest.currentCountryCode
     }
 }

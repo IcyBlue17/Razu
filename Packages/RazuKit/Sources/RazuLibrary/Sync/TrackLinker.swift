@@ -9,8 +9,7 @@ struct TrackLinker {
     func link(_ remote: RemoteTrack, from sourceID: Source.ID, in db: Database) throws -> TrackVariant {
         if var variant = try TrackVariant
             .filter(Columns.sourceID == sourceID && Columns.remoteID == remote.remoteID)
-            .fetchOne(db)
-        {
+            .fetchOne(db) {
             variant.quality = remote.quality ?? variant.quality
             variant.availability = remote.availability
             variant.artworkURL = remote.artworkURL ?? variant.artworkURL
@@ -62,9 +61,17 @@ struct TrackLinker {
     private func enrichTrack(_ id: Track.ID, with remote: RemoteTrack, in db: Database) throws {
         guard var track = try Track.fetchOne(db, id: id) else { return }
         let original = track
-        if track.isrc == nil { track.isrc = remote.isrc }
-        if track.album == nil { track.album = remote.album }
-        if track.duration == nil { track.duration = remote.duration }
-        if track != original { try track.update(db) }
+        if track.isrc == nil {
+            track.isrc = remote.isrc
+        }
+        if track.album == nil {
+            track.album = remote.album
+        }
+        if track.duration == nil {
+            track.duration = remote.duration
+        }
+        if track != original {
+            try track.update(db)
+        }
     }
 }

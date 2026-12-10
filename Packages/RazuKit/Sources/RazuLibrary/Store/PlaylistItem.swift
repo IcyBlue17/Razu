@@ -7,7 +7,9 @@ public struct PlaylistItem: Identifiable, Hashable, Sendable {
     /// Every known variant of the track, in no particular order.
     public var variants: [TrackVariant]
 
-    public var id: PlaylistEntry.ID { entry.id }
+    public var id: PlaylistEntry.ID {
+        entry.id
+    }
 
     public var pinnedVariant: TrackVariant? {
         entry.pinnedVariantID.flatMap { id in variants.first { $0.id == id } }

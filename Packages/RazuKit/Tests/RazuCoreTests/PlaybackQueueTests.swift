@@ -1,5 +1,5 @@
-import Testing
 @testable import RazuCore
+import Testing
 
 struct PlaybackQueueTests {
     func items(_ titles: String...) -> [QueueItem] {

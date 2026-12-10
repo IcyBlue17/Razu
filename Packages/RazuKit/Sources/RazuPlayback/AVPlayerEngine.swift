@@ -27,7 +27,9 @@ final class AVPlayerEngine: PlaybackEngine {
     }
 
     func canPlay(_ asset: PlayableAsset) -> Bool {
-        if case .url = asset { return true }
+        if case .url = asset {
+            return true
+        }
         return false
     }
 
@@ -43,8 +45,13 @@ final class AVPlayerEngine: PlaybackEngine {
         player.insert(item, after: nil)
     }
 
-    func play() { player.play() }
-    func pause() { player.pause() }
+    func play() {
+        player.play()
+    }
+
+    func pause() {
+        player.pause()
+    }
 
     func stop() {
         player.pause()
@@ -57,7 +64,9 @@ final class AVPlayerEngine: PlaybackEngine {
     }
 
     private func observe(_ item: AVPlayerItem) {
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+        }
         endObserver = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification,
             object: item,
@@ -75,6 +84,8 @@ final class AVPlayerEngine: PlaybackEngine {
 }
 
 extension Double {
-    var finiteOrZero: Double { isFinite ? self : 0 }
+    var finiteOrZero: Double {
+        isFinite ? self : 0
+    }
 }
 #endif

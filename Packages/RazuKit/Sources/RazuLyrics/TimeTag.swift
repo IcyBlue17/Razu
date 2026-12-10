@@ -5,7 +5,9 @@ enum TimeTag {
     /// `mm:ss.xx`, `mm:ss:xx`, `h:mm:ss.xxx`, `ss.xxx` or `ss.xxxs`.
     static func seconds(from text: Substring) -> TimeInterval? {
         var text = text.trimmingCharacters(in: .whitespaces)
-        if text.hasSuffix("s") { text.removeLast() }
+        if text.hasSuffix("s") {
+            text.removeLast()
+        }
 
         // Some LRC files write the fraction after a colon: [01:02:50] means 1m 2.50s.
         let parts = text.split(separator: ":", omittingEmptySubsequences: false)

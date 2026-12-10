@@ -28,7 +28,9 @@ public final class RootViewController: UITabBarController {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override public func viewDidLoad() {
         super.viewDidLoad()

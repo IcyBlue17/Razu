@@ -14,7 +14,7 @@ public enum LRCParser {
             var stamps: [TimeInterval] = []
 
             while rest.hasPrefix("["), let close = rest.firstIndex(of: "]") {
-                let tag = rest[rest.index(after: rest.startIndex)..<close]
+                let tag = rest[rest.index(after: rest.startIndex) ..< close]
                 rest = rest[rest.index(after: close)...]
                 if let time = TimeTag.seconds(from: tag) {
                     stamps.append(time)
@@ -26,7 +26,9 @@ public enum LRCParser {
 
             if stamps.isEmpty {
                 let line = rawLine.trimmingCharacters(in: .whitespaces)
-                if !line.isEmpty, !line.hasPrefix("[") { plain.append(line) }
+                if !line.isEmpty, !line.hasPrefix("[") {
+                    plain.append(line)
+                }
                 continue
             }
 
@@ -76,16 +78,20 @@ public enum LRCParser {
             let leading = rest[..<open]
             if !leading.isEmpty {
                 plain += leading
-                if !words.isEmpty { words[words.count - 1].text += leading }
+                if !words.isEmpty {
+                    words[words.count - 1].text += leading
+                }
             }
-            let tag = rest[rest.index(after: open)..<close]
+            let tag = rest[rest.index(after: open) ..< close]
             rest = rest[rest.index(after: close)...]
             if let time = TimeTag.seconds(from: tag) {
                 words.append((time, ""))
             }
         }
         plain += rest
-        if !words.isEmpty { words[words.count - 1].text += rest }
+        if !words.isEmpty {
+            words[words.count - 1].text += rest
+        }
 
         let timed = words.enumerated().compactMap { index, word -> Lyrics.Word? in
             guard !word.text.isEmpty else { return nil }

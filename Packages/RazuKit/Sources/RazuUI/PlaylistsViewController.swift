@@ -15,13 +15,18 @@ final class PlaylistsViewController: UICollectionViewController {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(systemItem: .add, primaryAction: UIAction { [weak self] _ in self?.createPlaylist() }),
-            UIBarButtonItem(image: UIImage(systemName: "arrow.triangle.2.circlepath"), primaryAction: UIAction { [weak self] _ in self?.syncAll() }),
+            UIBarButtonItem(
+                image: UIImage(systemName: "arrow.triangle.2.circlepath"),
+                primaryAction: UIAction { [weak self] _ in self?.syncAll() }
+            ),
         ]
 
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Playlist> { cell, _, playlist in

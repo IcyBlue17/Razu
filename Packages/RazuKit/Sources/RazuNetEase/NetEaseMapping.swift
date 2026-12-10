@@ -19,7 +19,9 @@ extension NetEaseDTO.Song {
 
 extension NetEaseDTO.Privilege {
     var availability: Availability {
-        if let st, st < 0 { return .unavailable }
+        if let st, st < 0 {
+            return .unavailable
+        }
         guard let pl else { return .unknown }
         return pl > 0 ? .playable : .restricted
     }
@@ -36,8 +38,12 @@ extension NetEaseDTO.Privilege {
     }
 
     private static func tier(forBitrate bitrate: Int) -> AudioQuality.Tier {
-        if bitrate >= 999_000 { return .lossless }
-        if bitrate >= 320_000 { return .high }
+        if bitrate >= 999_000 {
+            return .lossless
+        }
+        if bitrate >= 320_000 {
+            return .high
+        }
         return .standard
     }
 }

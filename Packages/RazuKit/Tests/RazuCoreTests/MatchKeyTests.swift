@@ -1,5 +1,5 @@
-import Testing
 @testable import RazuCore
+import Testing
 
 struct MatchKeyTests {
     @Test func ignoresCaseWidthAndPunctuation() {

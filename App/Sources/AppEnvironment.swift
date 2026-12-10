@@ -31,19 +31,19 @@ final class AppEnvironment {
 
     init(database: AppDatabase, credentials: any CredentialStore, musicFolder: URL) {
         self.database = database
-        self.store = LibraryStore(database: database)
+        store = LibraryStore(database: database)
         self.credentials = credentials
         self.musicFolder = musicFolder
-        self.player = PlayerController(registry: registry)
-        self.nowPlaying = NowPlayingController(player: player)
+        player = PlayerController(registry: registry)
+        nowPlaying = NowPlayingController(player: player)
     }
 
     static func live() throws -> AppEnvironment {
         let fileManager = FileManager.default
         let support = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         let documents = try fileManager.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        return AppEnvironment(
-            database: try .onDisk(at: support.appendingPathComponent("Razu/library.sqlite")),
+        return try AppEnvironment(
+            database: .onDisk(at: support.appendingPathComponent("Razu/library.sqlite")),
             credentials: KeychainCredentialStore(),
             musicFolder: documents
         )
@@ -57,7 +57,7 @@ final class AppEnvironment {
 
     /// Rebuilds the connector for every configured source.
     func reloadSources() async {
-        let sources = (try? await store.sources()) ?? []
+        let sources = await (try? store.sources()) ?? []
         for connector in registry.all where !sources.contains(where: { $0.id == connector.source.id }) {
             registry.unregister(connector.source.id)
         }

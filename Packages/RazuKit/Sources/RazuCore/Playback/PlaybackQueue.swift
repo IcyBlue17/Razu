@@ -6,7 +6,7 @@ public struct QueueItem: Identifiable, Hashable, Sendable {
     public var candidates: [TrackVariant]
 
     public init(track: Track, candidates: [TrackVariant]) {
-        self.id = EntityID()
+        id = EntityID()
         self.track = track
         self.candidates = candidates
     }
@@ -29,7 +29,10 @@ public struct PlaybackQueue: Hashable, Sendable {
 
     public init() {}
 
-    public var current: QueueItem? { currentIndex.map { items[$0] } }
+    public var current: QueueItem? {
+        currentIndex.map { items[$0] }
+    }
+
     public var upcoming: ArraySlice<QueueItem> {
         guard let currentIndex else { return items[...] }
         return items[(currentIndex + 1)...]
@@ -46,13 +49,17 @@ public struct PlaybackQueue: Hashable, Sendable {
         let insertion = currentIndex.map { $0 + 1 } ?? items.endIndex
         items.insert(contentsOf: newItems, at: insertion)
         unshuffled?.append(contentsOf: newItems)
-        if currentIndex == nil, !items.isEmpty { currentIndex = 0 }
+        if currentIndex == nil, !items.isEmpty {
+            currentIndex = 0
+        }
     }
 
     public mutating func append(_ newItems: [QueueItem]) {
         items.append(contentsOf: newItems)
         unshuffled?.append(contentsOf: newItems)
-        if currentIndex == nil, !items.isEmpty { currentIndex = 0 }
+        if currentIndex == nil, !items.isEmpty {
+            currentIndex = 0
+        }
     }
 
     public mutating func remove(_ id: QueueItem.ID) {
@@ -71,7 +78,9 @@ public struct PlaybackQueue: Hashable, Sendable {
     @discardableResult
     public mutating func advance(userInitiated: Bool = false) -> QueueItem? {
         guard let index = currentIndex else { return nil }
-        if repeatMode == .one, !userInitiated { return current }
+        if repeatMode == .one, !userInitiated {
+            return current
+        }
         if index + 1 < items.count {
             currentIndex = index + 1
         } else if repeatMode != .off {
@@ -94,7 +103,9 @@ public struct PlaybackQueue: Hashable, Sendable {
     }
 
     public mutating func jump(to id: QueueItem.ID) {
-        if let index = items.firstIndex(where: { $0.id == id }) { currentIndex = index }
+        if let index = items.firstIndex(where: { $0.id == id }) {
+            currentIndex = index
+        }
     }
 
     /// Shuffles everything after the current song; the current song keeps playing.

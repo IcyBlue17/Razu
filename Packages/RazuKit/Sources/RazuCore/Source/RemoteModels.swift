@@ -34,7 +34,9 @@ public struct RemoteTrack: Hashable, Sendable {
         self.availability = availability
     }
 
-    public var matchKey: MatchKey { MatchKey(title: title, artist: artist) }
+    public var matchKey: MatchKey {
+        MatchKey(title: title, artist: artist)
+    }
 }
 
 /// A playlist as reported by a source.

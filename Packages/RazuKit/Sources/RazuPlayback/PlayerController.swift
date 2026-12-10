@@ -23,8 +23,13 @@ public final class PlayerController {
     public private(set) var currentVariant: TrackVariant?
     public var quality: QualityPreference = .best
 
-    public var elapsed: TimeInterval { activeEngine?.currentTime ?? 0 }
-    public var duration: TimeInterval? { activeEngine?.duration ?? queue.current?.track.duration }
+    public var elapsed: TimeInterval {
+        activeEngine?.currentTime ?? 0
+    }
+
+    public var duration: TimeInterval? {
+        activeEngine?.duration ?? queue.current?.track.duration
+    }
 
     @ObservationIgnored private let registry: SourceRegistry
     @ObservationIgnored private let engines: [any PlaybackEngine]
@@ -33,7 +38,7 @@ public final class PlayerController {
 
     public init(registry: SourceRegistry) {
         self.registry = registry
-        self.engines = [AVPlayerEngine(), MusicKitEngine()]
+        engines = [AVPlayerEngine(), MusicKitEngine()]
         for engine in engines {
             engine.onEvent = { [weak self] event in self?.handle(event) }
         }
@@ -46,11 +51,21 @@ public final class PlayerController {
         loadCurrent()
     }
 
-    public func playNext(_ items: [QueueItem]) { queue.playNext(items) }
-    public func append(_ items: [QueueItem]) { queue.append(items) }
+    public func playNext(_ items: [QueueItem]) {
+        queue.playNext(items)
+    }
 
-    public func setRepeatMode(_ mode: PlaybackQueue.RepeatMode) { queue.repeatMode = mode }
-    public func setShuffled(_ shuffled: Bool) { queue.setShuffled(shuffled) }
+    public func append(_ items: [QueueItem]) {
+        queue.append(items)
+    }
+
+    public func setRepeatMode(_ mode: PlaybackQueue.RepeatMode) {
+        queue.repeatMode = mode
+    }
+
+    public func setShuffled(_ shuffled: Bool) {
+        queue.setShuffled(shuffled)
+    }
 
     public func jump(to id: QueueItem.ID) {
         queue.jump(to: id)
@@ -70,12 +85,16 @@ public final class PlayerController {
 
     public func pause() {
         activeEngine?.pause()
-        if state == .playing { state = .paused }
+        if state == .playing {
+            state = .paused
+        }
     }
 
     public func resume() {
         activeEngine?.play()
-        if state == .paused { state = .playing }
+        if state == .paused {
+            state = .playing
+        }
     }
 
     public func next() {

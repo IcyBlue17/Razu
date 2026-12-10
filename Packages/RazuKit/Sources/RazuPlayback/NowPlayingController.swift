@@ -1,7 +1,7 @@
 #if os(iOS)
 import MediaPlayer
-import UIKit
 import RazuCore
+import UIKit
 
 /// Lock screen, Control Center and headphone-button integration.
 @MainActor
@@ -26,8 +26,12 @@ public final class NowPlayingController {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: player.elapsed,
             MPNowPlayingInfoPropertyPlaybackRate: player.state == .playing ? 1.0 : 0.0,
         ]
-        if let album = track.album { info[MPMediaItemPropertyAlbumTitle] = album }
-        if let duration = player.duration { info[MPMediaItemPropertyPlaybackDuration] = duration }
+        if let album = track.album {
+            info[MPMediaItemPropertyAlbumTitle] = album
+        }
+        if let duration = player.duration {
+            info[MPMediaItemPropertyPlaybackDuration] = duration
+        }
         if let artwork {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
         }
@@ -47,7 +51,7 @@ public final class NowPlayingController {
         }
     }
 
-    nonisolated private func run(_ action: @escaping @MainActor (PlayerController) -> Void) -> MPRemoteCommandHandlerStatus {
+    private nonisolated func run(_ action: @escaping @MainActor (PlayerController) -> Void) -> MPRemoteCommandHandlerStatus {
         MainActor.assumeIsolated { action(player) }
         return .success
     }

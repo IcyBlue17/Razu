@@ -15,7 +15,9 @@ final class SearchViewController: UITableViewController, UISearchResultsUpdating
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -33,7 +35,7 @@ final class SearchViewController: UITableViewController, UISearchResultsUpdating
             guard !Task.isCancelled, !query.isEmpty else { return }
             var found: [(Source, RemoteTrack)] = []
             for case let searcher as any Searching in context.registry.all {
-                let tracks = (try? await searcher.search(query, limit: 20)) ?? []
+                let tracks = await (try? searcher.search(query, limit: 20)) ?? []
                 found += tracks.map { (searcher.source, $0) }
             }
             guard !Task.isCancelled else { return }

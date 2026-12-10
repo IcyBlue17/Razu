@@ -1,6 +1,6 @@
-import Testing
 import RazuCore
 @testable import RazuLibrary
+import Testing
 
 struct PlaylistSynchronizerTests {
     let database: AppDatabase

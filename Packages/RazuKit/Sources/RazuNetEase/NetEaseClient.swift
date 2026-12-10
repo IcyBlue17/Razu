@@ -35,10 +35,12 @@ struct NetEaseClient: Sendable {
         let (data, response) = try await transport.send(request)
         let status = try? JSONDecoder().decode(NetEaseDTO.Status.self, from: data)
         if let status, status.code != 200, !Self.passthroughCodes.contains(status.code) {
-            if status.code == 301 { throw SourceError.notSignedIn }
+            if status.code == 301 {
+                throw SourceError.notSignedIn
+            }
             throw SourceError.server(code: status.code, message: status.message ?? status.msg)
         }
-        guard (200..<300).contains(response.statusCode) || status?.code == 200 else {
+        guard (200 ..< 300).contains(response.statusCode) || status?.code == 200 else {
             throw SourceError.server(code: response.statusCode, message: String(data: data, encoding: .utf8))
         }
         return try JSONDecoder().decode(Value.self, from: data)

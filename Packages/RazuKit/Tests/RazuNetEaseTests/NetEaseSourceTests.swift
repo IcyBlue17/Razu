@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import RazuCore
 @testable import RazuNetEase
+import Testing
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -30,9 +30,19 @@ struct NetEaseSourceTests {
     let netease: NetEaseSource
 
     init() throws {
-        let source = Source(kind: .netease, displayName: "NetEase", priority: 0, configuration: .netease(serverURL: URL(string: "https://nas.local:3000")!))
+        let source = Source(
+            kind: .netease,
+            displayName: "NetEase",
+            priority: 0,
+            configuration: .netease(serverURL: URL(string: "https://nas.local:3000")!)
+        )
         try credentials.setSecret("MUSIC_U=abc", for: CredentialKey.neteaseCookie(source.id))
-        netease = NetEaseSource(source: source, serverURL: URL(string: "https://nas.local:3000")!, credentials: credentials, transport: transport)
+        netease = NetEaseSource(
+            source: source,
+            serverURL: URL(string: "https://nas.local:3000")!,
+            credentials: credentials,
+            transport: transport
+        )
     }
 
     @Test func mapsPlaylistTracksAndPrivileges() async throws {

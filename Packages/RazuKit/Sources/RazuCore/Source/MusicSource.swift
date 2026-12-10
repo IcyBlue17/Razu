@@ -36,7 +36,9 @@ public protocol LyricsProviding: MusicSource {
 
 public struct SourceCapabilities: OptionSet, Hashable, Sendable {
     public let rawValue: Int
-    public init(rawValue: Int) { self.rawValue = rawValue }
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
 
     public static let playlists = Self(rawValue: 1 << 0)
     public static let playlistEditing = Self(rawValue: 1 << 1)

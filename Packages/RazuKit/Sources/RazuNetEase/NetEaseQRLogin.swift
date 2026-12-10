@@ -16,8 +16,8 @@ public struct NetEaseQRLogin: Sendable {
 
     public init(source: Source, serverURL: URL, credentials: any CredentialStore, transport: any HTTPTransport) {
         self.credentials = credentials
-        self.credentialKey = source.credentialKey ?? CredentialKey.neteaseCookie(source.id)
-        self.client = NetEaseClient(serverURL: serverURL, transport: transport, cookie: { nil })
+        credentialKey = source.credentialKey ?? CredentialKey.neteaseCookie(source.id)
+        client = NetEaseClient(serverURL: serverURL, transport: transport, cookie: { nil })
     }
 
     /// Returns the login key and the text to render as a QR code.

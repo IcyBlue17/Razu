@@ -20,7 +20,9 @@ final class HomeViewController: UICollectionViewController {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -48,7 +50,7 @@ final class HomeViewController: UICollectionViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         Task {
-            let connected = Set(((try? await context.store.sources()) ?? []).map(\.kind))
+            let connected = await Set(((try? context.store.sources()) ?? []).map(\.kind))
             var snapshot = NSDiffableDataSourceSnapshot<Int, Item>()
             snapshot.appendSections([0])
             snapshot.appendItems(connected.isEmpty ? [] : [.continueListening])
@@ -59,7 +61,9 @@ final class HomeViewController: UICollectionViewController {
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
-        if case .connect = dataSource.itemIdentifier(for: indexPath) { showSettings() }
+        if case .connect = dataSource.itemIdentifier(for: indexPath) {
+            showSettings()
+        }
     }
 
     private func showSettings() {

@@ -12,11 +12,18 @@ final class MusicKitEngine: PlaybackEngine {
     private var loadedDuration: TimeInterval?
     private var watcher: Task<Void, Never>?
 
-    var currentTime: TimeInterval { player.playbackTime }
-    var duration: TimeInterval? { loadedDuration }
+    var currentTime: TimeInterval {
+        player.playbackTime
+    }
+
+    var duration: TimeInterval? {
+        loadedDuration
+    }
 
     func canPlay(_ asset: PlayableAsset) -> Bool {
-        if case .appleMusic = asset { return true }
+        if case .appleMusic = asset {
+            return true
+        }
         return false
     }
 
@@ -33,13 +40,13 @@ final class MusicKitEngine: PlaybackEngine {
         watchForEnd()
     }
 
-    // `ApplicationMusicPlayer` isn't Sendable; its async calls run from a nonisolated
-    // context so the shared instance never crosses an isolation boundary.
-    nonisolated private static func prepare() async throws {
+    /// `ApplicationMusicPlayer` isn't Sendable; its async calls run from a nonisolated
+    /// context so the shared instance never crosses an isolation boundary.
+    private nonisolated static func prepare() async throws {
         try await ApplicationMusicPlayer.shared.prepareToPlay()
     }
 
-    nonisolated private static func startPlaying() async throws {
+    private nonisolated static func startPlaying() async throws {
         try await ApplicationMusicPlayer.shared.play()
     }
 
@@ -78,10 +85,14 @@ final class MusicKitEngine: PlaybackEngine {
         if id.rawValue.hasPrefix("i.") {
             var request = MusicLibraryRequest<Song>()
             request.filter(matching: \.id, equalTo: id)
-            if let song = try await request.response().items.first { return song }
+            if let song = try await request.response().items.first {
+                return song
+            }
         } else {
             let request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id)
-            if let song = try await request.response().items.first { return song }
+            if let song = try await request.response().items.first {
+                return song
+            }
         }
         throw SourceError.notFound
     }

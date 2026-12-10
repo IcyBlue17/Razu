@@ -31,11 +31,15 @@ final class MiniPlayerView: UIView {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     private var onTap: (() -> Void)?
 
-    @objc private func tapped() { onTap?() }
+    @objc private func tapped() {
+        onTap?()
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

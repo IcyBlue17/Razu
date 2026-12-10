@@ -1,5 +1,5 @@
-import Testing
 @testable import RazuCore
+import Testing
 
 struct VariantResolverTests {
     let netease = Source(kind: .netease, displayName: "NetEase", priority: 0, configuration: .local)
@@ -8,10 +8,18 @@ struct VariantResolverTests {
     let trackID = Track.ID()
 
     func variant(_ source: Source, _ tier: AudioQuality.Tier = .high, _ availability: Availability = .playable) -> TrackVariant {
-        TrackVariant(trackID: trackID, sourceID: source.id, remoteID: "\(source.kind)", quality: AudioQuality(tier: tier), availability: availability)
+        TrackVariant(
+            trackID: trackID,
+            sourceID: source.id,
+            remoteID: "\(source.kind)",
+            quality: AudioQuality(tier: tier),
+            availability: availability
+        )
     }
 
-    var sources: [Source] { [netease, apple, local] }
+    var sources: [Source] {
+        [netease, apple, local]
+    }
 
     @Test func followsGlobalPriority() {
         let variants = [variant(local), variant(apple), variant(netease)]

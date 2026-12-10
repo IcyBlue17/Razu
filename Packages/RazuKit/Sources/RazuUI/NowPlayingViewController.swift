@@ -18,7 +18,9 @@ final class NowPlayingViewController: UIViewController {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -51,7 +53,7 @@ final class NowPlayingViewController: UIViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         titleLabel.text = player.queue.current?.track.title ?? "未在播放"
-        detailLabel.text = [player.queue.current?.track.artist, "\(player.state)"].compactMap { $0 }.joined(separator: "\n")
+        detailLabel.text = [player.queue.current?.track.artist, "\(player.state)"].compactMap(\.self).joined(separator: "\n")
         playButton.configuration?.image = UIImage(systemName: player.state == .playing ? "pause.fill" : "play.fill")
     }
 }

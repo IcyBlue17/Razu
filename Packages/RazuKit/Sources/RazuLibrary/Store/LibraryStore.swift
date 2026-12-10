@@ -10,7 +10,9 @@ public struct LibraryStore: Sendable {
         self.database = database
     }
 
-    private var writer: any DatabaseWriter { database.writer }
+    private var writer: any DatabaseWriter {
+        database.writer
+    }
 }
 
 // MARK: - Sources
@@ -149,7 +151,9 @@ extension LibraryStore {
         try await writer.write { db in
             let playlistIDs = try PlaylistEntry.filter(ids: ids).fetchAll(db).map(\.playlistID)
             try PlaylistEntry.deleteAll(db, ids: ids)
-            for playlistID in Set(playlistIDs) { try Self.touch(db, playlistID) }
+            for playlistID in Set(playlistIDs) {
+                try Self.touch(db, playlistID)
+            }
         }
     }
 

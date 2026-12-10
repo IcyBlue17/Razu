@@ -28,7 +28,7 @@ public struct PlaylistSynchronizer: Sendable {
     public func syncAll(from provider: some PlaylistProviding) async throws -> [Playlist] {
         var mirrored: [Playlist] = []
         for remote in try await provider.playlists() {
-            mirrored.append(try await sync(remote, from: provider))
+            try await mirrored.append(sync(remote, from: provider))
         }
         return mirrored
     }
@@ -87,7 +87,7 @@ public struct PlaylistSynchronizer: Sendable {
             }
         }
 
-        let leftovers = reusable.values.flatMap { $0 }.map(\.id)
+        let leftovers = reusable.values.flatMap(\.self).map(\.id)
         try PlaylistEntry.deleteAll(db, ids: leftovers)
     }
 }

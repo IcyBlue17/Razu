@@ -12,13 +12,13 @@ public enum YRCParser {
 
         for rawLine in text.split(whereSeparator: \.isNewline) where rawLine.hasPrefix("[") {
             guard let close = rawLine.firstIndex(of: "]") else { continue }
-            let header = milliseconds(rawLine[rawLine.index(after: rawLine.startIndex)..<close])
+            let header = milliseconds(rawLine[rawLine.index(after: rawLine.startIndex) ..< close])
             guard header.count >= 2 else { continue }
 
             var words: [Lyrics.Word] = []
             var rest = rawLine[rawLine.index(after: close)...]
             while let open = rest.firstIndex(of: "("), let end = rest[open...].firstIndex(of: ")") {
-                let timing = milliseconds(rest[rest.index(after: open)..<end])
+                let timing = milliseconds(rest[rest.index(after: open) ..< end])
                 rest = rest[rest.index(after: end)...]
                 let next = rest.firstIndex(of: "(") ?? rest.endIndex
                 let word = String(rest[..<next])

@@ -10,9 +10,17 @@ public protocol CredentialStore: Sendable {
 
 /// Keys used by the built-in connectors, namespaced by source id.
 public enum CredentialKey {
-    public static func neteaseCookie(_ source: Source.ID) -> String { "netease.cookie.\(source)" }
-    public static func appleMusicMediaUserToken(_ source: Source.ID) -> String { "applemusic.mut.\(source)" }
-    public static func appleMusicDeveloperToken(_ source: Source.ID) -> String { "applemusic.devtoken.\(source)" }
+    public static func neteaseCookie(_ source: Source.ID) -> String {
+        "netease.cookie.\(source)"
+    }
+
+    public static func appleMusicMediaUserToken(_ source: Source.ID) -> String {
+        "applemusic.mut.\(source)"
+    }
+
+    public static func appleMusicDeveloperToken(_ source: Source.ID) -> String {
+        "applemusic.devtoken.\(source)"
+    }
 }
 
 public final class InMemoryCredentialStore: CredentialStore {

@@ -53,12 +53,16 @@ private final class Builder: NSObject, XMLParserDelegate {
         var result = lines
             .map { entry -> Lyrics.Line in
                 var line = entry.line
-                if let key = entry.key, !line.isSecondaryVoice { line.translation = translations[key] }
+                if let key = entry.key, !line.isSecondaryVoice {
+                    line.translation = translations[key]
+                }
                 return line
             }
             .sorted { $0.start < $1.start }
         if timing == .unsynced {
-            for index in result.indices { result[index].start = 0 }
+            for index in result.indices {
+                result[index].start = 0
+            }
         }
         return Lyrics(lines: result, timing: timing)
     }
@@ -87,7 +91,9 @@ private final class Builder: NSObject, XMLParserDelegate {
                 key: attributes["itunes:key"]
             )
         case "span" where line != nil:
-            if !spans.isEmpty { spans[spans.count - 1].hasChildren = true }
+            if !spans.isEmpty {
+                spans[spans.count - 1].hasChildren = true
+            }
             spans.append(Span(
                 begin: attributes["begin"].flatMap(TimeTag.seconds(from:)),
                 end: attributes["end"].flatMap(TimeTag.seconds(from:)),
@@ -132,7 +138,9 @@ private final class Builder: NSObject, XMLParserDelegate {
                 line?.words.append(word)
             }
         case "p":
-            if let line { finish(line) }
+            if let line {
+                finish(line)
+            }
             line = nil
             spans = []
         default:
@@ -142,7 +150,9 @@ private final class Builder: NSObject, XMLParserDelegate {
 
     private func appendSpaceToLastWord(background: Bool) {
         if background {
-            if let last = line?.backgroundWords.indices.last { line?.backgroundWords[last].text += " " }
+            if let last = line?.backgroundWords.indices.last {
+                line?.backgroundWords[last].text += " "
+            }
         } else if let last = line?.words.indices.last {
             line?.words[last].text += " "
         } else {

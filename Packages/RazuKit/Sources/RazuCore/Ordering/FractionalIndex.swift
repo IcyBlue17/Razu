@@ -34,10 +34,14 @@ extension FractionalIndex {
     }
 
     /// The key that goes after `key`.
-    public static func after(_ key: Self?) -> Self { between(key, nil) }
+    public static func after(_ key: Self?) -> Self {
+        between(key, nil)
+    }
 
     /// The key that goes before `key`.
-    public static func before(_ key: Self?) -> Self { between(nil, key) }
+    public static func before(_ key: Self?) -> Self {
+        between(nil, key)
+    }
 
     /// `count` ascending keys of equal length, spread evenly over the key space.
     ///
@@ -52,7 +56,7 @@ extension FractionalIndex {
             capacity = capacity * base + (base - 1)
         }
         let span = capacity + 1
-        return (1...count).map { index in
+        return (1 ... count).map { index in
             var value = index * span / (count + 1)
             var characters = [Character](repeating: digits[0], count: width)
             for position in stride(from: width - 1, through: 0, by: -1) {

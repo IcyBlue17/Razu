@@ -29,6 +29,6 @@ public struct Track: Identifiable, Hashable, Codable, Sendable {
         self.album = album
         self.duration = duration
         self.isrc = isrc
-        self.matchKey = MatchKey(title: title, artist: artist)
+        matchKey = MatchKey(title: title, artist: artist)
     }
 }

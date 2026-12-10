@@ -7,7 +7,9 @@ public struct AudioQuality: Hashable, Codable, Sendable, Comparable {
         case lossless
         case hiRes
 
-        public static func < (lhs: Tier, rhs: Tier) -> Bool { lhs.rawValue < rhs.rawValue }
+        public static func < (lhs: Tier, rhs: Tier) -> Bool {
+            lhs.rawValue < rhs.rawValue
+        }
     }
 
     public var tier: Tier
@@ -19,7 +21,9 @@ public struct AudioQuality: Hashable, Codable, Sendable, Comparable {
     }
 
     public static func < (lhs: AudioQuality, rhs: AudioQuality) -> Bool {
-        if lhs.tier != rhs.tier { return lhs.tier < rhs.tier }
+        if lhs.tier != rhs.tier {
+            return lhs.tier < rhs.tier
+        }
         return (lhs.bitrateKbps ?? 0) < (rhs.bitrateKbps ?? 0)
     }
 }

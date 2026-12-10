@@ -39,7 +39,9 @@ public struct VariantResolver: Sendable {
             .sorted { lhs, rhs in
                 let lhsRank = rank[lhs.sourceID]!
                 let rhsRank = rank[rhs.sourceID]!
-                if lhsRank != rhsRank { return lhsRank < rhsRank }
+                if lhsRank != rhsRank {
+                    return lhsRank < rhsRank
+                }
                 return prefers(lhs, over: rhs, quality: context.quality)
             }
 

@@ -13,12 +13,14 @@ public struct EntityID<Entity>: RawRepresentable, Hashable, Codable, Sendable {
 
     /// A new random identifier.
     public init() {
-        self.rawValue = UUID().uuidString.lowercased()
+        rawValue = UUID().uuidString.lowercased()
     }
 }
 
 extension EntityID: CustomStringConvertible {
-    public var description: String { rawValue }
+    public var description: String {
+        rawValue
+    }
 }
 
 extension EntityID: ExpressibleByStringLiteral {

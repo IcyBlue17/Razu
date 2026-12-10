@@ -22,7 +22,9 @@ public final class AudioSessionController {
         /// Stable per device; use it as the key for per-headphone settings.
         public var uid: String
 
-        public var isHeadphones: Bool { kind == .wired || kind == .bluetooth || kind == .usb }
+        public var isHeadphones: Bool {
+            kind == .wired || kind == .bluetooth || kind == .usb
+        }
     }
 
     public enum RouteEvent: Sendable {
@@ -64,9 +66,13 @@ public final class AudioSessionController {
         output = Self.currentOutput()
         switch reason {
         case .newDeviceAvailable:
-            if let output { onRouteEvent?(.connected(output)) }
+            if let output {
+                onRouteEvent?(.connected(output))
+            }
         case .oldDeviceUnavailable:
-            if let previous { onRouteEvent?(.disconnected(previous)) }
+            if let previous {
+                onRouteEvent?(.disconnected(previous))
+            }
             onOldDeviceUnavailable?()
         default:
             break
@@ -77,7 +83,7 @@ public final class AudioSessionController {
         AVAudioSession.sharedInstance().currentRoute.outputs.first.map(output(from:))
     }
 
-    nonisolated private static func output(from port: AVAudioSessionPortDescription) -> Output {
+    private nonisolated static func output(from port: AVAudioSessionPortDescription) -> Output {
         let kind: Output.Kind = switch port.portType {
         case .builtInSpeaker, .builtInReceiver: .speaker
         case .headphones, .lineOut: .wired

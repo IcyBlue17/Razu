@@ -16,7 +16,7 @@ public struct MatchKey: RawRepresentable, Hashable, Codable, Sendable {
     public init(title: String, artist: String) {
         let title = Self.normalise(Self.removingFeaturing(from: title))
         let artist = Self.normalise(Self.primaryArtist(of: artist))
-        self.rawValue = "\(title)|\(artist)"
+        rawValue = "\(title)|\(artist)"
     }
 }
 

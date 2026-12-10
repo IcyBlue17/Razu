@@ -1,7 +1,7 @@
 import Foundation
-import Testing
-import RazuCore
 @testable import RazuAppleMusic
+import RazuCore
+import Testing
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif

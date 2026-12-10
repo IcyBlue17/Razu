@@ -21,7 +21,9 @@ final class PlaylistViewController: UICollectionViewController {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -37,7 +39,7 @@ final class PlaylistViewController: UICollectionViewController {
         }
 
         observation = Task { [weak self, store = context.store, id = playlist.id] in
-            let sources = (try? await store.sources()) ?? []
+            let sources = await (try? store.sources()) ?? []
             self?.sources = Dictionary(uniqueKeysWithValues: sources.map { ($0.id, $0) })
             do {
                 for try await items in store.observeItems(in: id) {

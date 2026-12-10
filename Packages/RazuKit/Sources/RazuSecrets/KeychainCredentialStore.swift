@@ -5,7 +5,7 @@ import RazuCore
 /// Stores connector secrets in the Keychain, available after first unlock so
 /// background playback can refresh streams while the phone is locked.
 public final class KeychainCredentialStore: CredentialStore, @unchecked Sendable {
-    // `Keychain` is an immutable wrapper around thread-safe Security calls.
+    /// `Keychain` is an immutable wrapper around thread-safe Security calls.
     private let keychain: Keychain
 
     public init(service: String = "app.razu.credentials") {
