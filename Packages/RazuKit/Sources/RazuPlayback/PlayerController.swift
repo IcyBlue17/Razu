@@ -92,6 +92,11 @@ public final class PlayerController {
         }
     }
 
+    /// Reorders the upcoming songs (queue drag and drop).
+    public func moveUpcoming(_ id: QueueItem.ID, to offset: Int) {
+        queue.moveUpcoming(id, to: offset)
+    }
+
     public func setRepeatMode(_ mode: PlaybackQueue.RepeatMode) {
         queue.repeatMode = mode
     }

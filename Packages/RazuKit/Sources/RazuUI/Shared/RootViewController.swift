@@ -107,8 +107,15 @@ public final class RootViewController: UITabBarController {
     }
 
     func presentNowPlaying() {
-        let controller = NowPlayingViewController(player: context.player)
-        controller.modalPresentationStyle = .pageSheet
+        let controller = NowPlayingViewController(context: context)
+        controller.modalPresentationStyle = .fullScreen
+        // System zoom from the mini player's cover, with its interactive pull-down dismissal.
+        // Only the cover mode dismisses; in segments mode a pull-down returns to the cover.
+        let options = UIViewController.Transition.ZoomOptions()
+        options.interactiveDismissShouldBegin = { [weak controller] _ in controller?.mode == .cover }
+        controller.preferredTransition = .zoom(options: options) { [weak self] _ in
+            self?.miniPlayer.artwork
+        }
         present(controller, animated: true)
     }
 }

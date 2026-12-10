@@ -14,8 +14,8 @@ struct CoverPalette: Equatable {
         accent: .tintColor
     )
 
-    // CIContext is thread-safe; it's created once because it is expensive.
-    private nonisolated(unsafe) static let context = CIContext(options: [.workingColorSpace: NSNull()])
+    /// CIContext is thread-safe; it's created once because it is expensive.
+    private static let context = CIContext(options: [.workingColorSpace: NSNull()])
 
     /// Uses Core Image's k-means to find three dominant colours. Runs off the main thread.
     static func extract(from image: UIImage) async -> CoverPalette {
@@ -41,7 +41,7 @@ struct CoverPalette: Equatable {
                 format: .RGBA8,
                 colorSpace: CGColorSpaceCreateDeviceRGB()
             )
-            let colors = (0..<3).map { index in
+            let colors = (0 ..< 3).map { index in
                 UIColor(
                     red: CGFloat(pixels[index * 4]) / 255,
                     green: CGFloat(pixels[index * 4 + 1]) / 255,
@@ -80,7 +80,12 @@ extension UIColor {
 
     func adjusted(brightnessCap: CGFloat, saturationScale: CGFloat) -> UIColor {
         let c = hsba
-        return UIColor(hue: c.hue, saturation: min(1, c.saturation * saturationScale), brightness: min(c.brightness, brightnessCap), alpha: 1)
+        return UIColor(
+            hue: c.hue,
+            saturation: min(1, c.saturation * saturationScale),
+            brightness: min(c.brightness, brightnessCap),
+            alpha: 1
+        )
     }
 
     func lightened(by amount: CGFloat) -> UIColor {

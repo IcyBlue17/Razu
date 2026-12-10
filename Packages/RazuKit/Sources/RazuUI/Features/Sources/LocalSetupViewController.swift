@@ -87,7 +87,12 @@ final class LocalSetupViewController: UITableViewController, UIDocumentPickerDel
     /// Saves the source on first use and returns its live connector.
     private func localSource() async -> LocalSource? {
         if source == nil {
-            let new = Source(kind: .local, displayName: SourceKind.local.title, priority: await context.sources().count, configuration: .local)
+            let new = await Source(
+                kind: .local,
+                displayName: SourceKind.local.title,
+                priority: context.sources().count,
+                configuration: .local
+            )
             do {
                 try await context.store.save(new)
                 source = new

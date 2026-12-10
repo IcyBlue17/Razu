@@ -49,6 +49,21 @@ struct PlaybackQueueTests {
         #expect(queue.items.map(\.track.title) == ["1", "x", "2"])
     }
 
+    @Test func movingUpcomingKeepsCurrentAndHistory() {
+        var queue = PlaybackQueue()
+        queue.replace(with: items("1", "2", "3", "4", "5"), startingAt: 1)
+        let last = queue.items[4].id
+        queue.moveUpcoming(last, to: 0)
+        #expect(queue.items.map(\.track.title) == ["1", "2", "5", "3", "4"])
+        #expect(queue.current?.track.title == "2")
+
+        queue.moveUpcoming(queue.items[0].id, to: 0)
+        #expect(queue.items.map(\.track.title) == ["1", "2", "5", "3", "4"])
+
+        queue.moveUpcoming(last, to: 99)
+        #expect(queue.items.map(\.track.title) == ["1", "2", "3", "4", "5"])
+    }
+
     @Test func removingEarlierItemKeepsCurrent() {
         var queue = PlaybackQueue()
         let list = items("1", "2", "3")

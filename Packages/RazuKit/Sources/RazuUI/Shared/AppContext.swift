@@ -41,7 +41,7 @@ public struct AppContext {
 
     /// The configured sources in priority order.
     func sources() async -> [Source] {
-        (try? await store.sources()) ?? []
+        await (try? store.sources()) ?? []
     }
 
     /// Call after adding, editing or removing a source: rebuilds connectors and tells

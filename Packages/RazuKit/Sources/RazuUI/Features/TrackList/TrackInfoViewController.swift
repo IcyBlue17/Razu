@@ -64,7 +64,7 @@ final class TrackInfoViewController: UITableViewController {
                 variant.duration?.clockText,
                 variant.availability.canPlay ? nil : "无法播放",
                 variant.matchConfidence < 1 ? "自动匹配 \(Int(variant.matchConfidence * 100))%" : nil,
-            ].compactMap { $0 }.joined(separator: " · ")
+            ].compactMap(\.self).joined(separator: " · ")
             content.secondaryTextProperties.color = .secondaryLabel
             cell.contentConfiguration = content
         }

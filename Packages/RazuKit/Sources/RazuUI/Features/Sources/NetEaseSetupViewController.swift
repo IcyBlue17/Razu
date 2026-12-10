@@ -63,7 +63,8 @@ final class NetEaseSetupViewController: UITableViewController {
     private var serverURL: URL? {
         guard var text = addressCell.field.text?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return nil }
         if !text.contains("://") { text = "http://" + text }
-        guard let url = URL(string: text), let scheme = url.scheme, ["http", "https"].contains(scheme), url.host() != nil else { return nil }
+        guard let url = URL(string: text), let scheme = url.scheme, ["http", "https"].contains(scheme),
+              url.host() != nil else { return nil }
         return url
     }
 

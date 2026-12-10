@@ -37,7 +37,7 @@ struct AMPClientTests {
         #expect(request.value(forHTTPHeaderField: "media-user-token") == "mut")
     }
 
-    @Test func expiredTokensReadAsSignedOut() async throws {
+    @Test func expiredTokensReadAsSignedOut() async {
         transport.status = 401
         await #expect(throws: SourceError.notSignedIn) {
             _ = try await client.motionArtwork(albumID: "1", storefront: "us")

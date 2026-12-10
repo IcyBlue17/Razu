@@ -74,6 +74,16 @@ public struct PlaybackQueue: Hashable, Sendable {
         }
     }
 
+    /// Moves an upcoming song to `offset` within `upcoming` (0 = plays next).
+    /// The current song and history don't move.
+    public mutating func moveUpcoming(_ id: QueueItem.ID, to offset: Int) {
+        let first = currentIndex.map { $0 + 1 } ?? 0
+        guard let from = items.firstIndex(where: { $0.id == id }), from >= first else { return }
+        let item = items.remove(at: from)
+        let target = min(max(first + offset, first), items.endIndex)
+        items.insert(item, at: target)
+    }
+
     /// Advances after a song ends. `userInitiated` skips ignore repeat-one.
     @discardableResult
     public mutating func advance(userInitiated: Bool = false) -> QueueItem? {

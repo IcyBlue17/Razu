@@ -145,7 +145,7 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         searchTask = Task { [weak self] in
             if debounce { try? await Task.sleep(for: .milliseconds(300)) }
             guard !Task.isCancelled else { return }
-            let sources = (try? await store.sources()) ?? []
+            let sources = await (try? store.sources()) ?? []
             let connectors: [(Source, any Searching)] = sources.compactMap { source in
                 guard source.isEnabled, scope.includes(source.kind),
                       let searching = registry[source.id] as? any Searching
@@ -168,7 +168,7 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
         await withTaskGroup(of: [SearchHit].self) { group in
             for (source, connector) in connectors {
                 group.addTask {
-                    let tracks = (try? await connector.search(query, limit: 20)) ?? []
+                    let tracks = await (try? connector.search(query, limit: 20)) ?? []
                     return tracks.enumerated().map { SearchHit(source: source, track: $1, rank: $0) }
                 }
             }
@@ -182,7 +182,7 @@ final class SearchViewController: UICollectionViewController, UISearchResultsUpd
 
     private nonisolated static func searchLibrary(_ query: String, store: LibraryStore, enabled: Bool) async -> [LibraryTrack] {
         guard enabled else { return [] }
-        let tracks = (try? await store.tracks(order: .title)) ?? []
+        let tracks = await (try? store.tracks(order: .title)) ?? []
         return tracks.filter { track in
             [track.track.title, track.track.artist, track.track.album ?? ""].contains { $0.localizedStandardContains(query) }
         }

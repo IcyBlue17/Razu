@@ -121,7 +121,7 @@ final class TrackListViewController: UICollectionViewController {
         let context = context
         observation = Task { [weak self] in
             let sources = await context.sources()
-            let own = ((try? await store.playlists()) ?? []).filter { $0.kind == .razu }
+            let own = await ((try? store.playlists()) ?? []).filter { $0.kind == .razu }
             self?.sources = sources
             self?.ownPlaylists = own
 
@@ -268,7 +268,10 @@ final class TrackListViewController: UICollectionViewController {
         }
         menu.showArtist = { [weak self] track in
             guard let self else { return }
-            navigationController?.pushViewController(TrackListViewController(content: .artist(track.artist), context: context), animated: true)
+            navigationController?.pushViewController(
+                TrackListViewController(content: .artist(track.artist), context: context),
+                animated: true
+            )
         }
         return menu.make()
     }

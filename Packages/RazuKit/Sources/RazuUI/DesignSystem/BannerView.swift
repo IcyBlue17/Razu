@@ -71,7 +71,11 @@ extension UIViewController {
         Task { [weak banner] in
             try? await Task.sleep(for: .seconds(duration))
             guard let banner else { return }
-            Theme.animate({ banner.alpha = 0 }, completion: { banner.removeFromSuperview() })
+            Theme.animate {
+                banner.alpha = 0
+            } completion: {
+                banner.removeFromSuperview()
+            }
         }
     }
 

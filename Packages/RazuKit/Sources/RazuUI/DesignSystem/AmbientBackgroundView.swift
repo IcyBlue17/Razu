@@ -5,7 +5,7 @@ import UIKit
 ///
 /// Changes cross-fade over 0.6s. With Reduce Transparency on, it becomes a flat colour.
 final class AmbientBackgroundView: UIView {
-    private let blobs = (0..<3).map { _ in CAGradientLayer() }
+    private let blobs = (0 ..< 3).map { _ in CAGradientLayer() }
     private let base = UIView()
     private(set) var palette = CoverPalette.fallback
 
@@ -67,7 +67,10 @@ final class AmbientBackgroundView: UIView {
         }
         for (index, blob) in blobs.enumerated() {
             let color = palette.colors[index % palette.colors.count]
-            let colors = flat ? [UIColor.clear.cgColor, UIColor.clear.cgColor] : [color.withAlphaComponent(0.9).cgColor, color.withAlphaComponent(0).cgColor]
+            let colors = flat ? [UIColor.clear.cgColor, UIColor.clear.cgColor] : [
+                color.withAlphaComponent(0.9).cgColor,
+                color.withAlphaComponent(0).cgColor,
+            ]
             if duration > 0 {
                 let fade = CABasicAnimation(keyPath: "colors")
                 fade.fromValue = blob.presentation()?.colors ?? blob.colors

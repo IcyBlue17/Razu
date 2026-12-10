@@ -125,7 +125,12 @@ final class AppEnvironment {
     func seedDemo(empty: Bool) async {
         guard let demoCatalog, !empty else { return }
         let sources = [
-            Source(kind: .netease, displayName: "网易云音乐", priority: 0, configuration: .netease(serverURL: URL(string: "http://192.168.1.10:3000")!)),
+            Source(
+                kind: .netease,
+                displayName: "网易云音乐",
+                priority: 0,
+                configuration: .netease(serverURL: URL(string: "http://192.168.1.10:3000")!)
+            ),
             Source(kind: .appleMusic, displayName: "Apple Music", priority: 1, configuration: .appleMusic(storefront: "cn")),
             Source(kind: .local, displayName: "本机文件", priority: 2, configuration: .local),
         ]

@@ -115,8 +115,8 @@ final class HomeViewController: UICollectionViewController {
         let store = context.store
         let registry = context.registry
         loadTask = Task { [weak self] in
-            let sources = (try? await store.sources()) ?? []
-            async let recent = (try? await store.tracks(order: .recentlyAdded, limit: 12)) ?? []
+            let sources = await (try? store.sources()) ?? []
+            async let recent = await (try? store.tracks(order: .recentlyAdded, limit: 12)) ?? []
             async let lastPlay = try? await store.lastPlay()
             let shelves = await Self.loadShelves(sources: sources, registry: registry)
             let (recentTracks, last) = await (recent, lastPlay)
@@ -135,7 +135,7 @@ final class HomeViewController: UICollectionViewController {
             for (index, source) in sources.enumerated() where source.isEnabled {
                 guard let provider = registry[source.id] as? any RecommendationProviding else { continue }
                 group.addTask {
-                    let items = (try? await provider.recommendations()) ?? []
+                    let items = await (try? provider.recommendations()) ?? []
                     return (index, items.isEmpty ? nil : Shelf(source: source, items: items))
                 }
             }
@@ -154,11 +154,21 @@ final class HomeViewController: UICollectionViewController {
         if let current = player.queue.current {
             let artwork = current.candidates.lazy.compactMap(\.artworkURL).first
             let from = player.origin.map { " · \($0.title)" } ?? ""
-            return .init(title: current.track.title, subtitle: current.track.artist + from, artworkURL: artwork, isPlaying: player.state == .playing)
+            return .init(
+                title: current.track.title,
+                subtitle: current.track.artist + from,
+                artworkURL: artwork,
+                isPlaying: player.state == .playing
+            )
         }
         guard let lastPlay else { return nil }
         let from = lastPlay.playlist.map { " · \($0.name)" } ?? ""
-        return .init(title: lastPlay.track.track.title, subtitle: lastPlay.track.track.artist + from, artworkURL: lastPlay.track.artworkURL, isPlaying: false)
+        return .init(
+            title: lastPlay.track.track.title,
+            subtitle: lastPlay.track.track.artist + from,
+            artworkURL: lastPlay.track.artworkURL,
+            isPlaying: false
+        )
     }
 
     private func applySnapshot() {
@@ -315,7 +325,11 @@ final class HomeViewController: UICollectionViewController {
 
     private func play(_ rows: [TrackRow], startingAt index: Int, title: String) {
         let quality = context.preferences.streamingQuality
-        context.player.play(rows.map { $0.queueItem(sources: sources, policy: nil, quality: quality) }, startingAt: index, from: .init(title: title))
+        context.player.play(
+            rows.map { $0.queueItem(sources: sources, policy: nil, quality: quality) },
+            startingAt: index,
+            from: .init(title: title)
+        )
     }
 
     private func continueListening() {
@@ -329,7 +343,7 @@ final class HomeViewController: UICollectionViewController {
             let store = context.store
             Task { [weak self] in
                 guard let self else { return }
-                let rows = ((try? await store.items(in: playlist.id)) ?? []).map(TrackRow.init)
+                let rows = await ((try? store.items(in: playlist.id)) ?? []).map(TrackRow.init)
                 let start = rows.firstIndex { $0.track.id == lastPlay.track.id } ?? 0
                 let quality = context.preferences.streamingQuality
                 let items = rows.map { $0.queueItem(sources: self.sources, policy: playlist.sourcePolicy, quality: quality) }
@@ -390,6 +404,7 @@ final class HomeViewController: UICollectionViewController {
         }
     }
 }
+
 extension Recommendation {
     /// The song, when this tile is a single song.
     var track: RemoteTrack? {

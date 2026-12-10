@@ -110,7 +110,7 @@ struct TrackMenu {
                 missing.attributes = .disabled
                 return missing
             }
-            let details = [variant.format, variant.quality?.label, variant.duration?.clockText].compactMap { $0 }
+            let details = [variant.format, variant.quality?.label, variant.duration?.clockText].compactMap(\.self)
             let action = UIAction(
                 title: source.displayName,
                 subtitle: details.joined(separator: " · "),
@@ -176,7 +176,10 @@ struct TrackMenu {
 
     private func infoAction() -> UIAction {
         UIAction(title: "歌曲信息", image: UIImage(systemName: "info.circle")) { [weak presenter, row, sources] _ in
-            presenter?.present(UINavigationController(rootViewController: TrackInfoViewController(row: row, sources: sources)), animated: true)
+            presenter?.present(
+                UINavigationController(rootViewController: TrackInfoViewController(row: row, sources: sources)),
+                animated: true
+            )
         }
     }
 
@@ -198,7 +201,7 @@ struct TrackMenu {
 
     // MARK: Actions
 
-    private static func setLiked(_ liked: Bool, row: TrackRow, context: AppContext, sources: [Source]) async {
+    static func setLiked(_ liked: Bool, row: TrackRow, context: AppContext, sources: [Source]) async {
         try? await context.store.setLiked(liked, for: row.track.id)
         for variant in row.variants {
             guard let syncer = context.registry[variant.sourceID] as? any LikeSyncing else { continue }
@@ -212,7 +215,7 @@ struct TrackMenu {
         let matcher = TrackMatcher()
         var found = 0
         for case let searcher as any Searching in context.registry.all where !known.contains(searcher.source.id) {
-            let hits = (try? await searcher.search("\(row.track.title) \(row.track.artist)", limit: 10)) ?? []
+            let hits = await (try? searcher.search("\(row.track.title) \(row.track.artist)", limit: 10)) ?? []
             if let best = hits.max(by: { matcher.confidence($0, against: row.track) < matcher.confidence($1, against: row.track) }),
                matcher.confidence(best, against: row.track) >= 0.75 {
                 _ = try? await context.store.ingest(best, from: searcher.source.id)

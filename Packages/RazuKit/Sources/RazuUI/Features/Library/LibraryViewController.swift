@@ -82,12 +82,15 @@ final class LibraryViewController: UICollectionViewController {
     }
 
     private func makeLayout() -> UICollectionViewLayout {
-        let layout = UICollectionViewCompositionalLayout { [weak self] _, environment in
+        return UICollectionViewCompositionalLayout { [weak self] _, environment in
             guard let self else { return nil }
             let section: NSCollectionLayoutSection
             if showsGrid {
                 let columns = environment.container.effectiveContentSize.width > 500 ? 3 : 2
-                let item = NSCollectionLayoutItem(layoutSize: .init(widthDimension: .fractionalWidth(1 / CGFloat(columns)), heightDimension: .estimated(220)))
+                let item = NSCollectionLayoutItem(layoutSize: .init(
+                    widthDimension: .fractionalWidth(1 / CGFloat(columns)),
+                    heightDimension: .estimated(220)
+                ))
                 item.contentInsets = .init(top: 0, leading: 8, bottom: 0, trailing: 8)
                 let group = NSCollectionLayoutGroup.horizontal(
                     layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .estimated(220)),
@@ -110,7 +113,6 @@ final class LibraryViewController: UICollectionViewController {
             section.boundarySupplementaryItems = [header]
             return section
         }
-        return layout
     }
 
     // MARK: Data
@@ -121,11 +123,22 @@ final class LibraryViewController: UICollectionViewController {
             case let .liked(count):
                 cell.configure(title: "喜欢的音乐", subtitle: "\(count) 首", artworkURL: nil, placeholderSymbol: "heart.fill")
             case let .playlist(playlist):
-                cell.configure(title: playlist.name, subtitle: Self.subtitle(for: playlist), artworkURL: playlist.artworkURL, placeholderSymbol: "music.note.list")
+                cell.configure(
+                    title: playlist.name,
+                    subtitle: Self.subtitle(for: playlist),
+                    artworkURL: playlist.artworkURL,
+                    placeholderSymbol: "music.note.list"
+                )
             case let .album(album):
                 cell.configure(title: album.title, subtitle: album.artist, artworkURL: album.artworkURL, placeholderSymbol: "square.stack")
             case let .artist(artist):
-                cell.configure(title: artist.name, subtitle: nil, artworkURL: artist.artworkURL, round: true, placeholderSymbol: "music.mic")
+                cell.configure(
+                    title: artist.name,
+                    subtitle: nil,
+                    artworkURL: artist.artworkURL,
+                    round: true,
+                    placeholderSymbol: "music.mic"
+                )
             case .song:
                 break
             }
@@ -333,7 +346,11 @@ final class LibraryViewController: UICollectionViewController {
         }
         if [.playlists, .albums, .artists].contains(category) {
             sections.append(UIMenu(title: "显示", options: .displayInline, children: [
-                UIAction(title: "网格", image: UIImage(systemName: "square.grid.2x2"), state: viewMode == .grid ? .on : .off) { [weak self] _ in
+                UIAction(
+                    title: "网格",
+                    image: UIImage(systemName: "square.grid.2x2"),
+                    state: viewMode == .grid ? .on : .off
+                ) { [weak self] _ in
                     self?.setViewMode(.grid)
                 },
                 UIAction(title: "列表", image: UIImage(systemName: "list.bullet"), state: viewMode == .list ? .on : .off) { [weak self] _ in
@@ -416,7 +433,11 @@ final class LibraryViewController: UICollectionViewController {
         let quality = context.preferences.streamingQuality
         let rows = tracks.map(TrackRow.init)
         let start = rows.firstIndex { $0.track.id == track.id } ?? 0
-        context.player.play(rows.map { $0.queueItem(sources: sources, policy: nil, quality: quality) }, startingAt: start, from: .init(title: "歌曲"))
+        context.player.play(
+            rows.map { $0.queueItem(sources: sources, policy: nil, quality: quality) },
+            startingAt: start,
+            from: .init(title: "歌曲")
+        )
     }
 
     override func collectionView(
@@ -430,7 +451,14 @@ final class LibraryViewController: UICollectionViewController {
             let ownPlaylists = playlists.filter { $0.kind == .razu }
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
                 guard let self else { return nil }
-                return TrackMenu(row: TrackRow(track), context: context, sources: sources, playlist: nil, ownPlaylists: ownPlaylists, presenter: self).make()
+                return TrackMenu(
+                    row: TrackRow(track),
+                    context: context,
+                    sources: sources,
+                    playlist: nil,
+                    ownPlaylists: ownPlaylists,
+                    presenter: self
+                ).make()
             }
         case let .playlist(playlist):
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in

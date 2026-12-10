@@ -81,7 +81,7 @@ final class SettingsViewController: UITableViewController {
                 let button = UIButton(type: .system)
                 button.showsMenuAsPrimaryAction = true
                 button.menu = UIMenu(children: missing.map { kind in
-                    UIAction(title: kind.title, image: UIImage(systemName: kind.symbolName)) { _ in
+                    UIAction(title: kind.title, image: UIImage(systemName: kind.symbolName)) { [weak self] _ in
                         guard let self else { return }
                         present(SourceSetup.makeSheet(for: kind, context: context), animated: true)
                     }

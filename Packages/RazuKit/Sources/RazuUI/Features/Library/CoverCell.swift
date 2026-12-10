@@ -40,7 +40,10 @@ final class CoverCell: UICollectionViewCell {
         subtitleLabel.textAlignment = titleLabel.textAlignment
         artwork.setArtwork(artworkURL)
         if artworkURL == nil {
-            artwork.image = UIImage(systemName: placeholderSymbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 32, weight: .light))
+            artwork.image = UIImage(
+                systemName: placeholderSymbol,
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 32, weight: .light)
+            )
             artwork.contentMode = .center
         } else {
             artwork.contentMode = .scaleAspectFill

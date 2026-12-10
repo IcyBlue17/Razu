@@ -73,7 +73,7 @@ struct NetEaseSourceTests {
         #expect(lyrics.lines[0].translation == "The little yellow flower")
     }
 
-    @Test func serverErrorCodesBecomeSourceErrors() async throws {
+    @Test func serverErrorCodesBecomeSourceErrors() async {
         transport.responses["/song/url/v1"] = Data(#"{"code":301,"msg":"需要登录"}"#.utf8)
         await #expect(throws: SourceError.notSignedIn) {
             _ = try await netease.playableAsset(for: "1", quality: .best)
