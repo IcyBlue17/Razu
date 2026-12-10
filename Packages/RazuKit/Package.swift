@@ -16,8 +16,6 @@ import PackageDescription
 // Everything except RazuSecrets, RazuPlayback and RazuUI builds and tests on Linux;
 // those three compile to empty modules there.
 
-let iOSOnly: TargetDependencyCondition = .when(platforms: [.iOS])
-
 let package = Package(
     name: "RazuKit",
     defaultLocalization: "zh-Hans",
@@ -54,7 +52,7 @@ let package = Package(
             name: "RazuSecrets",
             dependencies: [
                 "RazuCore",
-                .product(name: "KeychainAccess", package: "KeychainAccess", condition: iOSOnly),
+                .product(name: "KeychainAccess", package: "KeychainAccess", condition: .when(platforms: [.iOS])),
             ]
         ),
         .target(

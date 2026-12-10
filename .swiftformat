@@ -10,5 +10,7 @@
 --importgrouping alpha
 --stripunusedargs closure-only
 --header strip
+--ifdef no-indent
+--extensionacl on-declarations
 --disable redundantReturn,wrapMultilineStatementBraces,preferForLoop
 --exclude Packages/RazuKit/.build,DerivedData
