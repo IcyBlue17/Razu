@@ -36,15 +36,16 @@ jobs:
         run: brew install swiftformat swiftlint
       - name: SwiftFormat
         run: swiftformat --lint --reporter github-actions-log .
-      - name: Save formatter fixes as a patch
+      - name: Print formatter fixes as a patch
         if: failure()
-        run: swiftformat . && git diff > swiftformat.patch
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: swiftformat-patch
-          path: swiftformat.patch
+        run: |
+          swiftformat . --quiet
+          echo "----- BEGIN SWIFTFORMAT PATCH -----"
+          git diff
+          echo "----- END SWIFTFORMAT PATCH -----"
+          git checkout -- .
       - name: SwiftLint
+        if: always()
         run: swiftlint lint --reporter github-actions-logging
 
   app:

@@ -25,12 +25,22 @@ final class MusicKitEngine: PlaybackEngine {
         let song = try await Self.song(id: MusicItemID(id))
         loadedDuration = song.duration
         player.queue = [song]
-        try await player.prepareToPlay()
+        try await Self.prepare()
     }
 
     func play() {
-        Task { try? await player.play() }
+        Task { try? await Self.startPlaying() }
         watchForEnd()
+    }
+
+    // `ApplicationMusicPlayer` isn't Sendable; its async calls run from a nonisolated
+    // context so the shared instance never crosses an isolation boundary.
+    nonisolated private static func prepare() async throws {
+        try await ApplicationMusicPlayer.shared.prepareToPlay()
+    }
+
+    nonisolated private static func startPlaying() async throws {
+        try await ApplicationMusicPlayer.shared.play()
     }
 
     func pause() {
