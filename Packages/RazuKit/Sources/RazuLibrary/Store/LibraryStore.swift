@@ -127,23 +127,53 @@ extension LibraryStore {
                 try PlaylistEntry(playlistID: playlistID, trackID: trackID, position: position).insert(db)
                 last = position
             }
+            // Repeated appends lengthen keys; renumber once they get long.
+            if let last, last.rawValue.count > 24 {
+                let entries = try PlaylistEntry
+                    .filter(Columns.playlistID == playlistID)
+                    .order(Columns.position)
+                    .fetchAll(db)
+                _ = try Self.renumber(entries, in: db)
+            }
             try Self.touch(db, playlistID)
         }
     }
 
-    /// Moves one entry between two neighbours. Pass `nil` for the start or end of the list.
-    public func move(
-        _ entryID: PlaylistEntry.ID,
-        after previous: PlaylistEntry.ID?,
-        before next: PlaylistEntry.ID?
-    ) async throws {
+    /// Moves one entry so it ends up at `index` in the playlist's order.
+    ///
+    /// Neighbours are read inside the same transaction, so a stale UI can't produce an
+    /// invalid key; if neighbouring keys ever collide, the playlist is renumbered first.
+    public func move(_ entryID: PlaylistEntry.ID, to index: Int) async throws {
         try await writer.write { db in
             guard var entry = try PlaylistEntry.fetchOne(db, id: entryID) else { throw SourceError.notFound }
-            let lower = try previous.flatMap { try PlaylistEntry.fetchOne(db, id: $0)?.position }
-            let upper = try next.flatMap { try PlaylistEntry.fetchOne(db, id: $0)?.position }
+            var others = try PlaylistEntry
+                .filter(Columns.playlistID == entry.playlistID && Columns.id != entryID)
+                .order(Columns.position, Columns.id)
+                .fetchAll(db)
+            let slot = min(max(index, 0), others.count)
+
+            if !Self.isStrictlyAscending(others) {
+                others = try Self.renumber(others, in: db)
+            }
+            let lower = slot > 0 ? others[slot - 1].position : nil
+            let upper = slot < others.count ? others[slot].position : nil
             entry.position = .between(lower, upper)
             try entry.update(db)
             try Self.touch(db, entry.playlistID)
+        }
+    }
+
+    static func isStrictlyAscending(_ entries: [PlaylistEntry]) -> Bool {
+        zip(entries, entries.dropFirst()).allSatisfy { $0.position < $1.position }
+    }
+
+    static func renumber(_ entries: [PlaylistEntry], in db: Database) throws -> [PlaylistEntry] {
+        let positions = FractionalIndex.evenlySpaced(count: entries.count)
+        return try zip(entries, positions).map { entry, position in
+            var entry = entry
+            entry.position = position
+            try entry.update(db)
+            return entry
         }
     }
 

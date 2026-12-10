@@ -25,7 +25,7 @@ struct AMPClientTests {
 
     @Test func requestsSyllableLyricsWithBothTokens() async throws {
         let ttml = #"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Line"><body><div><p begin="1.0" end="2.0">Hi</p></div></body></tt>"#
-        let json = try JSONSerialization.data(withJSONObject: ["data": [["id": "1", "attributes": ["ttml": ttml]]]])
+        let json = try JSONSerialization.data(withJSONObject: ["data": [["id": "1", "attributes": ["ttml": ttml]] as [String: Any]]])
         transport.body = json
 
         let lyrics = try #require(try await client.lyrics(songID: "123", storefront: "jp"))

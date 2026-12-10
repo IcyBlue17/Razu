@@ -47,6 +47,8 @@ private final class Builder: NSObject, XMLParserDelegate {
     private var line: PendingLine?
     private var spans: [Span] = []
     private var translationKey: String?
+    /// Only `<translation>` texts are translations; `<transliteration>` uses the same shape.
+    private var isInsideTranslation = false
     private var translationText = ""
 
     var lyrics: Lyrics {
@@ -81,7 +83,9 @@ private final class Builder: NSObject, XMLParserDelegate {
             case "none": timing = .unsynced
             default: timing = .line
             }
-        case "text" where attributes["for"] != nil:
+        case "translation":
+            isInsideTranslation = true
+        case "text" where attributes["for"] != nil && isInsideTranslation:
             translationKey = attributes["for"]
             translationText = ""
         case "p":
@@ -123,6 +127,8 @@ private final class Builder: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didEndElement element: String, namespaceURI: String?, qualifiedName: String?) {
         switch element {
+        case "translation":
+            isInsideTranslation = false
         case "text" where translationKey != nil:
             if let key = translationKey, translations[key] == nil {
                 translations[key] = translationText.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -16,7 +16,7 @@ public enum LRCParser {
             while rest.hasPrefix("["), let close = rest.firstIndex(of: "]") {
                 let tag = rest[rest.index(after: rest.startIndex) ..< close]
                 rest = rest[rest.index(after: close)...]
-                if let time = TimeTag.seconds(from: tag) {
+                if let time = TimeTag.seconds(from: tag, lrc: true) {
                     stamps.append(time)
                 } else if tag.lowercased().hasPrefix("offset:"), let ms = Double(tag.dropFirst(7).trimmingCharacters(in: .whitespaces)) {
                     // Positive offsets make lyrics appear sooner.
@@ -45,6 +45,13 @@ public enum LRCParser {
         lines.sort { $0.start < $1.start }
         for index in lines.indices.dropLast() {
             lines[index].end = lines[index + 1].start
+        }
+        // The last word of a line has no closing tag; let it run until the line ends.
+        for index in lines.indices {
+            guard let end = lines[index].end, let last = lines[index].words.indices.last,
+                  lines[index].words[last].end <= lines[index].words[last].start
+            else { continue }
+            lines[index].words[last].end = end
         }
         let hasWords = lines.contains { !$0.words.isEmpty }
         return Lyrics(lines: lines, timing: hasWords ? .word : .line)
@@ -84,7 +91,7 @@ public enum LRCParser {
             }
             let tag = rest[rest.index(after: open) ..< close]
             rest = rest[rest.index(after: close)...]
-            if let time = TimeTag.seconds(from: tag) {
+            if let time = TimeTag.seconds(from: tag, lrc: true) {
                 words.append((time, ""))
             }
         }

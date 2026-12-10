@@ -71,7 +71,8 @@ extension FractionalIndex {
     }
 
     private static func digitValue(_ character: Character) -> Int {
-        digits.firstIndex(of: character)!
+        // Keys are only ever produced by this type; treat anything foreign as the lowest digit.
+        digits.firstIndex(of: character) ?? 0
     }
 
     /// Greenspan's midpoint over fractional digit strings with no trailing zero digit.

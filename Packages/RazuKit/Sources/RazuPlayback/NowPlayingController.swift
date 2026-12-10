@@ -12,6 +12,7 @@ public final class NowPlayingController {
     public init(player: PlayerController) {
         self.player = player
         registerCommands()
+        player.onChange = { [weak self] in self?.update() }
     }
 
     /// Call after the song, state or position changes.
@@ -33,9 +34,14 @@ public final class NowPlayingController {
             info[MPMediaItemPropertyPlaybackDuration] = duration
         }
         if let artwork {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
+            info[MPMediaItemPropertyArtwork] = Self.mediaArtwork(artwork)
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// Built outside the main actor: MediaPlayer calls the handler on a background queue.
+    private nonisolated static func mediaArtwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 
     private func registerCommands() {

@@ -51,7 +51,7 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
 
     public func playlists() async throws -> [RemotePlaylist] {
         let response = try await MusicLibraryRequest<MusicKit.Playlist>().response()
-        return response.items.map { playlist in
+        return try await Self.allItems(response.items).map { playlist in
             RemotePlaylist(
                 remoteID: playlist.id.rawValue,
                 name: playlist.name,
@@ -67,7 +67,8 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
         guard let playlist = try await request.response().items.first else { throw SourceError.notFound }
 
         let detailed = try await playlist.with([.tracks])
-        return (detailed.tracks ?? []).compactMap { track in
+        let tracks = try await Self.allItems(detailed.tracks ?? [])
+        return tracks.compactMap { track in
             guard case let .song(song) = track else { return nil }
             return song.remoteTrack
         }
@@ -93,6 +94,17 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
         try await amp.motionArtwork(albumID: albumID, storefront: storefront())
     }
 
+    /// MusicKit returns collections a batch at a time; follow them to the end.
+    private static func allItems<Item>(_ first: MusicItemCollection<Item>) async throws -> [Item] {
+        var items = Array(first)
+        var batch = first
+        while batch.hasNextBatch, let next = try await batch.nextBatch() {
+            items += next
+            batch = next
+        }
+        return items
+    }
+
     private func storefront() async throws -> String {
         if let configuredStorefront {
             return configuredStorefront
@@ -102,10 +114,22 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
 }
 
 extension Song {
+    /// Library songs carry an "i."-prefixed id; their play parameters still name the catalog song.
+    var catalogID: String? {
+        guard !id.rawValue.hasPrefix("i.") else {
+            guard let parameters = playParameters,
+                  let data = try? JSONEncoder().encode(parameters),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            else { return nil }
+            return object["catalogId"] as? String
+        }
+        return id.rawValue
+    }
+
     var remoteTrack: RemoteTrack {
-        // Library songs have "i."-prefixed ids; playback resolves either kind.
+        // Prefer the catalog id: lyrics and motion artwork only exist for catalog songs.
         RemoteTrack(
-            remoteID: id.rawValue,
+            remoteID: catalogID ?? id.rawValue,
             title: title,
             artist: artistName,
             album: albumTitle,

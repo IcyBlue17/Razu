@@ -30,13 +30,15 @@ final class MusicKitEngine: PlaybackEngine {
     func load(_ asset: PlayableAsset) async throws {
         guard case let .appleMusic(id) = asset else { throw SourceError.unsupported }
         let song = try await Self.song(id: MusicItemID(id))
+        try Task.checkCancellation()
         loadedDuration = song.duration
         player.queue = [song]
         try await Self.prepare()
+        try Task.checkCancellation()
     }
 
-    func play() {
-        Task { try? await Self.startPlaying() }
+    func play() async throws {
+        try await Self.startPlaying()
         watchForEnd()
     }
 
@@ -64,16 +66,22 @@ final class MusicKitEngine: PlaybackEngine {
         player.playbackTime = time
     }
 
-    /// `ApplicationMusicPlayer` has no "did finish" callback; watch the clock instead.
+    /// `ApplicationMusicPlayer` has no "did finish" callback, so watch the clock. A stop
+    /// only counts as the end once playback has actually started, so a slow start is
+    /// never mistaken for a finished song.
     private func watchForEnd() {
         watcher?.cancel()
         watcher = Task { [weak self] in
+            var hasStarted = false
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(500))
                 guard let self else { return }
                 let status = player.state.playbackStatus
-                let nearEnd = loadedDuration.map { currentTime >= $0 - 0.75 } ?? false
-                if status == .stopped || (status == .paused && nearEnd) {
+                if status == .playing {
+                    hasStarted = true
+                }
+                let nearEnd = loadedDuration.map { currentTime >= $0 - 1.5 } ?? false
+                if hasStarted, status == .stopped || (status == .paused && nearEnd) {
                     onEvent?(.finished)
                     return
                 }

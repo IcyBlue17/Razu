@@ -63,7 +63,10 @@ public struct VariantResolver: Sendable {
             return Dictionary(uniqueKeysWithValues: global.enumerated().map { ($1, $0) })
         }
 
-        var order = policy.preferredSources.filter(global.contains)
+        var order: [Source.ID] = []
+        for id in policy.preferredSources where global.contains(id) && !order.contains(id) {
+            order.append(id)
+        }
         if policy.allowsFallback {
             order += global.filter { !order.contains($0) }
         }

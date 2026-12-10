@@ -39,6 +39,10 @@ enum NetEaseDTO {
         var subscribed: Bool?
     }
 
+    struct PlaylistDetail: Decodable {
+        var playlist: Playlist
+    }
+
     struct PlaylistTracks: Decodable {
         var songs: [Song]
         var privileges: [Privilege]?

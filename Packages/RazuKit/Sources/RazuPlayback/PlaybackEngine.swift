@@ -11,8 +11,9 @@ protocol PlaybackEngine: AnyObject {
 
     func canPlay(_ asset: PlayableAsset) -> Bool
     /// Prepares `asset` and throws if it cannot be played, so the caller can fall back.
+    /// Implementations must not touch the player once the calling task is cancelled.
     func load(_ asset: PlayableAsset) async throws
-    func play()
+    func play() async throws
     func pause()
     func stop()
     func seek(to time: TimeInterval)

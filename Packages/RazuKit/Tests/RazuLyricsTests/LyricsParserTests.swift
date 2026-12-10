@@ -57,6 +57,13 @@ struct YRCParserTests {
     }
 }
 
+extension YRCParserTests {
+    @Test func keepsParenthesesInsideWords() throws {
+        let lyrics = try #require(YRCParser.parse("[0,2000](0,1000,0)(Oh) (1000,1000,0)yeah"))
+        #expect(lyrics.lines[0].text == "(Oh) yeah")
+    }
+}
+
 struct TTMLParserTests {
     func fixture() throws -> String {
         let url = try #require(Bundle.module.url(forResource: "syllable", withExtension: "ttml", subdirectory: "Fixtures"))

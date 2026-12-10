@@ -85,7 +85,7 @@ struct LibraryStoreTests {
         try await store.append([one.trackID, two.trackID, three.trackID], to: playlist.id)
 
         var items = try await store.items(in: playlist.id)
-        try await store.move(items[2].id, after: nil, before: items[0].id)
+        try await store.move(items[2].id, to: 0)
         items = try await store.items(in: playlist.id)
 
         #expect(items.map(\.track.title) == ["Three", "One", "Two"])

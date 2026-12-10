@@ -38,6 +38,8 @@ final class AVPlayerEngine: PlaybackEngine {
 
         let urlAsset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
         guard try await urlAsset.load(.isPlayable) else { throw SourceError.unsupported }
+        // A newer song may have been requested while this one was loading.
+        try Task.checkCancellation()
 
         let item = AVPlayerItem(asset: urlAsset)
         observe(item)
@@ -45,7 +47,7 @@ final class AVPlayerEngine: PlaybackEngine {
         player.insert(item, after: nil)
     }
 
-    func play() {
+    func play() async throws {
         player.play()
     }
 

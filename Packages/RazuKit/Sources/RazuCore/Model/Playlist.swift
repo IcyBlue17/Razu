@@ -66,12 +66,13 @@ public struct SourcePolicy: Hashable, Codable, Sendable {
     public var preferredSources: [Source.ID]
     /// When false, only `preferredSources` are ever used.
     public var allowsFallback: Bool
-    public var quality: QualityPreference
+    /// `nil` follows the app-wide quality setting.
+    public var quality: QualityPreference?
 
     public init(
         preferredSources: [Source.ID] = [],
         allowsFallback: Bool = true,
-        quality: QualityPreference = .best
+        quality: QualityPreference? = nil
     ) {
         self.preferredSources = preferredSources
         self.allowsFallback = allowsFallback

@@ -15,6 +15,7 @@ final class MiniPlayerView: UIView {
         super.init(frame: .zero)
 
         titleLabel.font = .preferredFont(forTextStyle: .subheadline)
+        playButton.configuration = .plain()
         let stack = UIStackView(arrangedSubviews: [titleLabel, playButton])
         stack.spacing = 12
         stack.alignment = .center
@@ -44,7 +45,6 @@ final class MiniPlayerView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         titleLabel.text = player.queue.current?.track.title ?? "未在播放"
-        playButton.configuration = .plain()
         playButton.configuration?.image = UIImage(systemName: player.state == .playing ? "pause.fill" : "play.fill")
     }
 }

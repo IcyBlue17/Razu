@@ -37,8 +37,11 @@ public final class AudioSessionController {
     @ObservationIgnored public var onRouteEvent: ((RouteEvent) -> Void)?
     /// Called when headphones are unplugged, the conventional moment to pause.
     @ObservationIgnored public var onOldDeviceUnavailable: (() -> Void)?
+    /// Called when a call or another app interrupts playback (`true`) and when it ends
+    /// with permission to resume (`false`).
+    @ObservationIgnored public var onInterruption: ((_ began: Bool) -> Void)?
 
-    @ObservationIgnored private var observer: (any NSObjectProtocol)?
+    @ObservationIgnored private var observers: [any NSObjectProtocol] = []
 
     public init() {}
 
@@ -48,7 +51,8 @@ public final class AudioSessionController {
         try session.setActive(true)
         output = Self.currentOutput()
 
-        observer = NotificationCenter.default.addObserver(
+        guard observers.isEmpty else { return }
+        let routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification,
             object: nil,
             queue: .main
@@ -60,6 +64,23 @@ public final class AudioSessionController {
                 self?.routeChanged(reason: rawReason.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:)), previous: previous)
             }
         }
+        let interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let info = notification.userInfo
+            let type = (info?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+            let options = AVAudioSession.InterruptionOptions(rawValue: info?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            MainActor.assumeIsolated {
+                switch type {
+                case .began: self?.onInterruption?(true)
+                case .ended where options.contains(.shouldResume): self?.onInterruption?(false)
+                default: break
+                }
+            }
+        }
+        observers = [routeObserver, interruptionObserver]
     }
 
     private func routeChanged(reason: AVAudioSession.RouteChangeReason?, previous: Output?) {

@@ -35,12 +35,18 @@ public struct AMPClient: Sendable {
     /// Syllable-timed lyrics, falling back to line-timed lyrics.
     public func lyrics(songID: String, storefront: String) async throws -> Lyrics? {
         for endpoint in ["syllable-lyrics", "lyrics"] {
-            let response = try? await get(
-                "catalog/\(storefront)/songs/\(songID)/\(endpoint)",
-                as: Resources<LyricsAttributes>.self
-            )
-            if let ttml = response?.data.first?.attributes.ttml {
-                return try TTMLParser.parse(ttml)
+            do {
+                let response = try await get(
+                    "catalog/\(storefront)/songs/\(songID)/\(endpoint)",
+                    as: Resources<LyricsAttributes>.self
+                )
+                if let ttml = response.data.first?.attributes.ttml {
+                    return try TTMLParser.parse(ttml)
+                }
+            } catch SourceError.notSignedIn {
+                throw SourceError.notSignedIn
+            } catch {
+                continue
             }
         }
         return nil

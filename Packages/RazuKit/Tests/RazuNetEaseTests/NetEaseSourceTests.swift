@@ -46,6 +46,7 @@ struct NetEaseSourceTests {
     }
 
     @Test func mapsPlaylistTracksAndPrivileges() async throws {
+        transport.responses["/playlist/detail"] = try fixture("playlist-detail")
         transport.responses["/playlist/track/all"] = try fixture("playlist-tracks")
         let tracks = try await netease.tracks(inPlaylist: "42")
 
@@ -58,6 +59,7 @@ struct NetEaseSourceTests {
     }
 
     @Test func sendsTheStoredCookie() async throws {
+        transport.responses["/playlist/detail"] = try fixture("playlist-detail")
         transport.responses["/playlist/track/all"] = try fixture("playlist-tracks")
         _ = try await netease.tracks(inPlaylist: "42")
         #expect(transport.requests.first?.value(forHTTPHeaderField: "Cookie") == "MUSIC_U=abc")

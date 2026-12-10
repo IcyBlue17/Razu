@@ -52,6 +52,13 @@ final class AppEnvironment {
     func start() async {
         try? audioSession.activate()
         audioSession.onOldDeviceUnavailable = { [weak self] in self?.player.pause() }
+        audioSession.onInterruption = { [weak self] began in
+            if began {
+                self?.player.pause()
+            } else {
+                self?.player.resume()
+            }
+        }
         await reloadSources()
     }
 

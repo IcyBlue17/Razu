@@ -36,7 +36,10 @@ public struct NetEaseQRLogin: Sendable {
         case 802:
             return .waitingForConfirmation
         case 803:
-            try credentials.setSecret(response.cookie, for: credentialKey)
+            guard let cookie = response.cookie, !cookie.isEmpty else {
+                throw SourceError.server(code: 803, message: "登录成功但服务器没有返回 cookie")
+            }
+            try credentials.setSecret(cookie, for: credentialKey)
             return .signedIn(nickname: response.nickname)
         default:
             return .waitingForScan

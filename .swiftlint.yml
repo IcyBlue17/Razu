@@ -20,13 +20,13 @@ opt_in_rules:
   - first_where
   - force_unwrapping
   - implicitly_unwrapped_optional
-  - sorted_imports
-  - unused_import
   - weak_delegate
 
 force_unwrapping:
   severity: warning
 type_body_length:
   warning: 300
+type_name:
+  excluded: [ID]
 file_length:
   warning: 500

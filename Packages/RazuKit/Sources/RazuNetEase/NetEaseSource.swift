@@ -49,20 +49,24 @@ public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, L
     }
 
     public func tracks(inPlaylist remoteID: String) async throws -> [RemoteTrack] {
+        // Page by the playlist's declared size: pages can come back short when songs were
+        // taken down, so a short page doesn't mean the end.
+        let detail = try await client.get("playlist/detail", ["id": remoteID], as: NetEaseDTO.PlaylistDetail.self)
+        let total = detail.playlist.trackCount ?? 0
         let pageSize = 500
         var tracks: [RemoteTrack] = []
-        while true {
+        var offset = 0
+        repeat {
             let page = try await client.get(
                 "playlist/track/all",
-                ["id": remoteID, "limit": String(pageSize), "offset": String(tracks.count)],
+                ["id": remoteID, "limit": String(pageSize), "offset": String(offset)],
                 as: NetEaseDTO.PlaylistTracks.self
             )
             let privileges = Dictionary((page.privileges ?? []).map { ($0.id, $0) }) { first, _ in first }
             tracks += page.songs.map { $0.remoteTrack(privilege: privileges[$0.id]) }
-            if page.songs.count < pageSize {
-                return tracks
-            }
-        }
+            offset += pageSize
+        } while offset < total
+        return tracks
     }
 
     public func addTracks(_ remoteTrackIDs: [String], toPlaylist remoteID: String) async throws {

@@ -23,6 +23,9 @@ public final class PlayerController {
     public private(set) var currentVariant: TrackVariant?
     public var quality: QualityPreference = .best
 
+    /// Called when the song, the state or the position jumps. Drives Now Playing.
+    @ObservationIgnored public var onChange: (() -> Void)?
+
     public var elapsed: TimeInterval {
         activeEngine?.currentTime ?? 0
     }
@@ -59,6 +62,12 @@ public final class PlayerController {
         queue.append(items)
     }
 
+    public func remove(_ id: QueueItem.ID) {
+        let wasCurrent = queue.current?.id == id
+        queue.remove(id)
+        if wasCurrent { loadCurrent() }
+    }
+
     public func setRepeatMode(_ mode: PlaybackQueue.RepeatMode) {
         queue.repeatMode = mode
     }
@@ -85,15 +94,18 @@ public final class PlayerController {
 
     public func pause() {
         activeEngine?.pause()
-        if state == .playing {
-            state = .paused
-        }
+        if state == .playing { setState(.paused) }
     }
 
     public func resume() {
-        activeEngine?.play()
-        if state == .paused {
-            state = .playing
+        guard let engine = activeEngine, state == .paused else { return }
+        setState(.playing)
+        Task {
+            do {
+                try await engine.play()
+            } catch {
+                setState(.failed(message: String(describing: error)))
+            }
         }
     }
 
@@ -114,25 +126,33 @@ public final class PlayerController {
 
     public func seek(to time: TimeInterval) {
         activeEngine?.seek(to: time)
+        onChange?()
     }
 
     // MARK: Loading
 
-    private func loadCurrent() {
+    private func setState(_ newState: State) {
+        guard newState != state else { return }
+        state = newState
+        onChange?()
+    }
+
+    private func loadCurrent(startAt: TimeInterval = 0) {
         loadTask?.cancel()
         activeEngine?.stop()
         activeEngine = nil
         currentVariant = nil
 
         guard let item = queue.current else {
-            state = .idle
+            setState(.idle)
             return
         }
-        state = .loading
-        loadTask = Task { await load(item) }
+        setState(.loading)
+        loadTask = Task { await load(item, startAt: startAt) }
     }
 
-    private func load(_ item: QueueItem) async {
+    /// Tries each candidate in order. `startAt` resumes a song after a mid-song fallback.
+    private func load(_ item: QueueItem, startAt: TimeInterval) async {
         var lastError: (any Error)?
         for variant in item.candidates {
             guard !Task.isCancelled else { return }
@@ -143,16 +163,20 @@ public final class PlayerController {
                 try await engine.load(asset)
                 guard !Task.isCancelled else { return }
 
+                if startAt > 0 { engine.seek(to: startAt) }
                 activeEngine = engine
                 currentVariant = variant
-                engine.play()
-                state = .playing
+                try await engine.play()
+                setState(.playing)
+                return
+            } catch is CancellationError {
                 return
             } catch {
                 lastError = error
             }
         }
-        state = .failed(message: lastError.map { String(describing: $0) } ?? "没有可播放的来源")
+        guard !Task.isCancelled else { return }
+        setState(.failed(message: lastError.map { String(describing: $0) } ?? "没有可播放的来源"))
     }
 
     private func handle(_ event: EngineEvent) {
@@ -161,15 +185,18 @@ public final class PlayerController {
             queue.advance()
             loadCurrent()
         case let .failed(error):
-            // A stream died mid-song: retry the remaining candidates from where we are.
+            // A stream died mid-song: try the remaining candidates from the same position.
             guard let item = queue.current, let failed = currentVariant else {
-                state = .failed(message: String(describing: error))
+                setState(.failed(message: String(describing: error)))
                 return
             }
             let remaining = Array(item.candidates.drop(while: { $0.id != failed.id }).dropFirst())
+            let position = elapsed
             loadTask?.cancel()
-            state = .loading
-            loadTask = Task { await load(QueueItem(track: item.track, candidates: remaining)) }
+            activeEngine?.stop()
+            activeEngine = nil
+            setState(.loading)
+            loadTask = Task { await load(QueueItem(track: item.track, candidates: remaining), startAt: position) }
         }
     }
 }
