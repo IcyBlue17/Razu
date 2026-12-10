@@ -82,9 +82,8 @@ enum DemoArtwork {
         if let cached = cache[url] {
             return cached
         }
-        var hasher = Hasher()
-        hasher.combine(url.absoluteString)
-        let seed = UInt64(bitPattern: Int64(hasher.finalize()))
+        // FNV-1a, not Hasher: covers must look the same on every launch.
+        let seed = url.absoluteString.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
         let hue = CGFloat(seed % 360) / 360
         let top = UIColor(hue: hue, saturation: 0.55, brightness: 0.9, alpha: 1)
         let bottom = UIColor(hue: (hue + 0.12).truncatingRemainder(dividingBy: 1), saturation: 0.75, brightness: 0.45, alpha: 1)

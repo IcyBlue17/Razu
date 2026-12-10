@@ -69,10 +69,17 @@ struct CoverPalette: Equatable {
 }
 
 extension UIColor {
-    var hsba: (hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) {
-        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        getHue(&h, saturation: &s, brightness: &b, alpha: &a)
-        return (h, s, b, a)
+    struct HSB {
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+    }
+
+    var hsba: HSB {
+        var hsb = HSB()
+        var alpha: CGFloat = 0
+        getHue(&hsb.hue, saturation: &hsb.saturation, brightness: &hsb.brightness, alpha: &alpha)
+        return hsb
     }
 
     var saturation: CGFloat {

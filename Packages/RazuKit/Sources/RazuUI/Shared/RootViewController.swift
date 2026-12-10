@@ -1,4 +1,6 @@
 #if os(iOS)
+import Observation
+import RazuPlayback
 import UIKit
 
 /// The app shell (spec §2): two tabs, Home and Library, plus the separate search tab.
@@ -44,10 +46,51 @@ public final class RootViewController: UITabBarController {
     override public func viewDidLoad() {
         super.viewDidLoad()
         if #available(iOS 26, *) {
-            bottomAccessory = UITabAccessory(contentView: miniPlayer)
             tabBarMinimizeBehavior = .onScrollDown
         } else {
             installFloatingBar()
+        }
+        updateMiniPlayerVisibility()
+        context.audioSession.onRouteEvent = { [weak self] event in self?.routeChanged(event) }
+    }
+
+    /// Spec §6: only in the foreground, only for headphones, only when the route really changed.
+    private func routeChanged(_ event: AudioSessionController.RouteEvent) {
+        guard case let .connected(output) = event, output.isHeadphones, context.preferences.headphonePrompt,
+              UIApplication.shared.applicationState == .active
+        else { return }
+        let isAppleMusic = context.player.currentVariant.flatMap { variant in
+            context.registry[variant.sourceID]?.source.kind
+        } == .appleMusic
+        let content = HeadphonePill.Content(
+            deviceName: output.name,
+            connection: output.connectionName,
+            eqStatus: isAppleMusic ? "EQ 不适用于 Apple Music" : "EQ 关闭",
+            symbol: output.symbolName
+        )
+        Task { [weak self] in
+            try? await Task.sleep(for: output.presentationDelay)
+            guard let window = self?.view.window, UIApplication.shared.applicationState == .active else { return }
+            HeadphonePill.show(content, in: window)
+        }
+    }
+
+    /// The mini player appears once there is something to play, and stays.
+    private func updateMiniPlayerVisibility() {
+        let hasQueue = withObservationTracking {
+            context.player.queue.current != nil
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.updateMiniPlayerVisibility() }
+        }
+        if #available(iOS 26, *) {
+            if hasQueue, bottomAccessory == nil {
+                setBottomAccessory(UITabAccessory(contentView: miniPlayer), animated: true)
+            }
+        } else {
+            floatingBar.isHidden = !hasQueue
+            for child in viewControllers ?? [] {
+                child.additionalSafeAreaInsets.bottom = hasQueue ? Self.floatingBarHeight + 8 : 0
+            }
         }
     }
 
@@ -70,9 +113,6 @@ public final class RootViewController: UITabBarController {
         super.viewDidLayoutSubviews()
         guard floatingBar.superview != nil else { return }
         view.bringSubviewToFront(floatingBar)
-        for child in viewControllers ?? [] {
-            child.additionalSafeAreaInsets.bottom = Self.floatingBarHeight + 8
-        }
     }
 
     /// Jumps straight to a screen. Used by the screenshot UI test (`-RazuScreen`).

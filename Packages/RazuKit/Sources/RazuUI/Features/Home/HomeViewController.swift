@@ -261,7 +261,7 @@ final class HomeViewController: UICollectionViewController {
             content.image = UIImage(systemName: "plus.circle")
             cell.contentConfiguration = content
             var background = UIBackgroundConfiguration.listCell()
-            background.backgroundColor = .secondarySystemGroupedBackground
+            background.backgroundColor = .secondarySystemBackground
             background.cornerRadius = Theme.Radius.card
             cell.backgroundConfiguration = background
         }

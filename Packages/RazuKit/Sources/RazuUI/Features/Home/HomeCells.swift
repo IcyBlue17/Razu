@@ -39,7 +39,7 @@ final class ConnectCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         let background = UIView()
-        background.backgroundColor = .secondarySystemGroupedBackground
+        background.backgroundColor = .secondarySystemBackground
         background.roundCorners(Theme.Radius.card)
         backgroundView = background
         let selected = UIView()
@@ -59,6 +59,9 @@ final class ConnectCell: UICollectionViewCell {
         let chevron = UIImageView(image: UIImage(systemName: "chevron.forward"))
         chevron.tintColor = .tertiaryLabel
         chevron.preferredSymbolConfiguration = .init(textStyle: .footnote, scale: .medium)
+        chevron.contentMode = .scaleAspectFit
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         let labels = UIStackView(arrangedSubviews: [titleLabel, detailLabel])
         labels.axis = .vertical
@@ -106,7 +109,7 @@ final class ContinueCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.roundCorners(Theme.Radius.card)
-        contentView.backgroundColor = .secondarySystemGroupedBackground
+        contentView.backgroundColor = .secondarySystemBackground
         contentView.layer.insertSublayer(gradient, at: 0)
         gradient.startPoint = CGPoint(x: 0, y: 0)
         gradient.endPoint = CGPoint(x: 1, y: 1)
