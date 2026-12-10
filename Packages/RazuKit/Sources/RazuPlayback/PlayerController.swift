@@ -3,6 +3,17 @@ import Foundation
 import Observation
 import RazuCore
 
+/// Where the current queue came from.
+public struct QueueOrigin: Hashable, Sendable {
+    public var title: String
+    public var playlistID: Playlist.ID?
+
+    public init(title: String, playlistID: Playlist.ID? = nil) {
+        self.title = title
+        self.playlistID = playlistID
+    }
+}
+
 /// The app's single player. Owns the queue, picks an engine per song and falls back
 /// to the next variant when one fails.
 @MainActor
@@ -22,6 +33,8 @@ public final class PlayerController {
     /// The variant actually playing, which may differ from the first candidate after a fallback.
     public private(set) var currentVariant: TrackVariant?
     public var quality: QualityPreference = .best
+    /// The playlist the queue was started from, for "Playing from …" and history.
+    public private(set) var origin: QueueOrigin?
 
     /// Called when the song, the state or the position jumps. Drives Now Playing.
     @ObservationIgnored public var onChange: (() -> Void)?
@@ -49,9 +62,18 @@ public final class PlayerController {
 
     // MARK: Queue
 
-    public func play(_ items: [QueueItem], startingAt index: Int = 0) {
+    public func play(_ items: [QueueItem], startingAt index: Int = 0, from origin: QueueOrigin? = nil) {
+        self.origin = origin
         queue.replace(with: items, startingAt: index)
         loadCurrent()
+    }
+
+    /// Fills the queue without starting playback (state restoration, previews).
+    public func prepare(_ items: [QueueItem], startingAt index: Int = 0, from origin: QueueOrigin? = nil) {
+        self.origin = origin
+        queue.replace(with: items, startingAt: index)
+        setState(.paused)
+        onChange?()
     }
 
     public func playNext(_ items: [QueueItem]) {
@@ -88,6 +110,7 @@ public final class PlayerController {
     public func togglePlayPause() {
         switch state {
         case .playing: pause()
+        case .paused where activeEngine == nil: loadCurrent()
         case .paused: resume()
         case .idle, .failed: loadCurrent()
         case .loading: break

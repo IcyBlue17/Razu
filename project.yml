@@ -52,8 +52,10 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         UIObservationTrackingEnabled: true
         NSAppleMusicUsageDescription: Razu 需要访问 Apple Music 来同步你的歌单并播放歌曲。
+        NSLocalNetworkUsageDescription: Razu 需要访问本地网络，才能连上你部署在家里的网易云 API 服务器。
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
 
   RazuUITests:

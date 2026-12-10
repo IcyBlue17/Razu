@@ -9,11 +9,24 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
 
         let window = UIWindow(windowScene: scene)
+        // Screenshot/UI-test switches, passed as launch arguments ("-RazuDemo YES").
+        let defaults = UserDefaults.standard
+        switch defaults.string(forKey: "RazuAppearance") {
+        case "dark": window.overrideUserInterfaceStyle = .dark
+        case "light": window.overrideUserInterfaceStyle = .light
+        default: break
+        }
         do {
-            let environment = try AppEnvironment.live()
+            let isDemo = defaults.bool(forKey: "RazuDemo")
+            let environment = try isDemo ? AppEnvironment.demo() : AppEnvironment.live()
             self.environment = environment
-            window.rootViewController = RootViewController(context: environment.context)
-            Task { await environment.start() }
+            let root = RootViewController(context: environment.context)
+            window.rootViewController = root
+            Task {
+                if isDemo { await environment.seedDemo(empty: defaults.bool(forKey: "RazuDemoEmpty")) }
+                await environment.start()
+                if let screen = defaults.string(forKey: "RazuScreen") { root.open(screen: screen) }
+            }
         } catch {
             window.rootViewController = StartupFailureViewController(error: error)
         }

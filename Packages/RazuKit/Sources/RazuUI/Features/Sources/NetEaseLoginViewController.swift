@@ -3,19 +3,20 @@ import CoreImage.CIFilterBuiltins
 import RazuNetEase
 import UIKit
 
-/// Placeholder: shows the NetEase login QR code and polls until it is confirmed.
+/// Shows the NetEase login QR code and polls until the user confirms on their phone.
 final class NetEaseLoginViewController: UIViewController {
     private let login: NetEaseQRLogin
-    private let onSignedIn: () -> Void
+    private let onSignedIn: (String?) -> Void
     private let imageView = UIImageView()
     private let statusLabel = UILabel()
     private var polling: Task<Void, Never>?
 
-    init(login: NetEaseQRLogin, onSignedIn: @escaping () -> Void) {
+    init(login: NetEaseQRLogin, onSignedIn: @escaping (String?) -> Void) {
         self.login = login
         self.onSignedIn = onSignedIn
         super.init(nibName: nil, bundle: nil)
-        title = "扫码登录网易云"
+        title = "扫码登录"
+        navigationItem.largeTitleDisplayMode = .never
     }
 
     @available(*, unavailable)
@@ -26,13 +27,16 @@ final class NetEaseLoginViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
-            self?.dismiss(animated: true)
-        })
-
         imageView.contentMode = .scaleAspectFit
         imageView.layer.magnificationFilter = .nearest
+        imageView.backgroundColor = .white
+        imageView.roundCorners(Theme.Radius.card)
+        imageView.accessibilityLabel = "登录二维码"
         statusLabel.textAlignment = .center
+        statusLabel.numberOfLines = 0
+        statusLabel.font = .preferredFont(forTextStyle: .body)
+        statusLabel.adjustsFontForContentSizeCategory = true
+        statusLabel.textColor = .secondaryLabel
         statusLabel.text = "正在获取二维码…"
 
         let stack = UIStackView(arrangedSubviews: [imageView, statusLabel])
@@ -72,18 +76,19 @@ final class NetEaseLoginViewController: UIViewController {
                 case .waitingForConfirmation:
                     statusLabel.text = "请在手机上确认"
                 case .expired:
-                    statusLabel.text = "二维码已过期，请重新打开"
-                    return
+                    statusLabel.text = "二维码过期了，正在换一张…"
+                    return await run()
                 case let .signedIn(nickname):
                     statusLabel.text = "已登录 \(nickname ?? "")"
-                    onSignedIn()
-                    dismiss(animated: true)
+                    UIAccessibility.post(notification: .announcement, argument: statusLabel.text)
+                    onSignedIn(nickname)
+                    navigationController?.popViewController(animated: true)
                     return
                 }
             }
         } catch is CancellationError {
         } catch {
-            statusLabel.text = String(describing: error)
+            statusLabel.text = ErrorMessage.describe(error)
         }
     }
 

@@ -5,8 +5,7 @@ import Synchronization
 
 /// NetEase Cloud Music through the user's own NeteaseCloudMusicApi server.
 public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, LyricsProviding,
-    RecommendationProviding, LikeSyncing, TrendingSearchProviding
-{
+    RecommendationProviding, LikeSyncing, TrendingSearchProviding {
     public let source: Source
     public let capabilities: SourceCapabilities = [
         .playlists, .playlistEditing, .search, .lyrics, .wordTimedLyrics, .audioProcessing,
@@ -139,7 +138,7 @@ public final class NetEaseSource: PlaylistEditing, Searching, StreamResolving, L
                 kind: .track(track)
             )
         }
-        let lists = ((try? await playlists.recommend) ?? []).map { item in
+        let lists = await ((try? playlists.recommend) ?? []).map { item in
             Recommendation(remoteID: String(item.id), title: item.name, subtitle: item.copywriter, artworkURL: item.picUrl, kind: .playlist)
         }
         return daily + lists

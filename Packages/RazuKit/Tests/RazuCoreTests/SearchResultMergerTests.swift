@@ -1,5 +1,5 @@
-import Testing
 @testable import RazuCore
+import Testing
 
 struct SearchResultMergerTests {
     let netease = Source(kind: .netease, displayName: "网易云", priority: 0, configuration: .local)

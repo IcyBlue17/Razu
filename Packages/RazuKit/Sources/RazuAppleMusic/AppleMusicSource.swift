@@ -8,8 +8,7 @@ import RazuCore
 /// Audio is DRM-protected and played by the system (`ApplicationMusicPlayer`), so
 /// `playableAsset` returns `.appleMusic(catalogID:)` and EQ never applies to these songs.
 public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolving, LyricsProviding,
-    RecommendationProviding, LikeSyncing
-{
+    RecommendationProviding, LikeSyncing {
     public let source: Source
     public let capabilities: SourceCapabilities = [.playlists, .search, .lyrics, .wordTimedLyrics, .motionArtwork]
 
@@ -145,12 +144,12 @@ public final class AppleMusicSource: PlaylistProviding, Searching, StreamResolvi
         case .album:
             let request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
             guard let album = try await request.response().items.first else { throw SourceError.notFound }
-            let tracks = try await Self.allItems(try await album.with([.tracks]).tracks ?? [])
+            let tracks = try await Self.allItems(album.with([.tracks]).tracks ?? [])
             return tracks.compactMap(\.songRemoteTrack)
         case .playlist:
             let request = MusicCatalogResourceRequest<MusicKit.Playlist>(matching: \.id, equalTo: id)
             guard let playlist = try await request.response().items.first else { throw SourceError.notFound }
-            let tracks = try await Self.allItems(try await playlist.with([.tracks]).tracks ?? [])
+            let tracks = try await Self.allItems(playlist.with([.tracks]).tracks ?? [])
             return tracks.compactMap(\.songRemoteTrack)
         case .station:
             return []

@@ -1,21 +1,37 @@
 import XCTest
 
-/// Launches the app and captures each tab, so CI can publish screenshots without anyone running Xcode.
+/// Launches the app in demo mode on each main screen, in dark and light, so CI can publish
+/// screenshots for design review without anyone running Xcode.
 final class ScreenshotTests: XCTestCase {
-    @MainActor
-    func testCaptureTabs() {
-        let app = XCUIApplication()
-        app.launch()
+    private static let screens = ["home", "welcome", "library", "playlist", "search", "settings", "netease"]
 
-        for tab in ["资料库", "首页"] {
-            let button = app.tabBars.buttons[tab]
-            if button.waitForExistence(timeout: 5) {
-                button.tap()
+    @MainActor
+    func testCaptureScreens() {
+        for appearance in ["dark", "light"] {
+            for screen in Self.screens {
+                capture(screen: screen, appearance: appearance)
             }
-            let attachment = XCTAttachment(screenshot: app.screenshot())
-            attachment.name = tab
-            attachment.lifetime = .keepAlways
-            add(attachment)
         }
+    }
+
+    @MainActor
+    private func capture(screen: String, appearance: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RazuDemo", "YES", "-RazuAppearance", appearance]
+        if screen == "welcome" {
+            app.launchArguments += ["-RazuDemoEmpty", "YES"]
+        } else if screen != "home" {
+            app.launchArguments += ["-RazuScreen", screen]
+        }
+        app.launch()
+        // Covers are drawn locally; give seeding, navigation and cross-fades time to settle.
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        Thread.sleep(forTimeInterval: 3)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "\(screen)-\(appearance)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        app.terminate()
     }
 }

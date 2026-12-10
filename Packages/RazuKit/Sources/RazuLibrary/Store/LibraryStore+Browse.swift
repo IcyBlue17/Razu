@@ -7,7 +7,9 @@ public struct LibraryTrack: Identifiable, Hashable, Sendable {
     public var track: Track
     public var variants: [TrackVariant]
 
-    public var id: Track.ID { track.id }
+    public var id: Track.ID {
+        track.id
+    }
 
     public init(track: Track, variants: [TrackVariant]) {
         self.track = track
@@ -26,7 +28,9 @@ public struct AlbumSummary: Identifiable, Hashable, Sendable {
     public var trackCount: Int
     public var artworkURL: URL?
 
-    public var id: String { "\(title)\u{1F}\(artist)" }
+    public var id: String {
+        "\(title)\u{1F}\(artist)"
+    }
 }
 
 public struct ArtistSummary: Identifiable, Hashable, Sendable {
@@ -34,7 +38,9 @@ public struct ArtistSummary: Identifiable, Hashable, Sendable {
     public var trackCount: Int
     public var artworkURL: URL?
 
-    public var id: String { name }
+    public var id: String {
+        name
+    }
 }
 
 /// What "continue listening" shows.
@@ -55,23 +61,26 @@ extension LibraryStore {
 
     public func tracks(order: TrackOrder = .recentlyAdded, limit: Int? = nil) async throws -> [LibraryTrack] {
         try await writer.read { db in
-            var request = Track.all()
-            switch order {
-            case .recentlyAdded: request = request.order(Columns.addedAt.desc)
-            case .title: request = request.order(Columns.title.collating(.localizedCaseInsensitiveCompare))
-            case .artist: request = request.order(Columns.artist.collating(.localizedCaseInsensitiveCompare), Columns.title)
+            var request = Self.request(order)
+            if let limit {
+                request = request.limit(limit)
             }
-            if let limit { request = request.limit(limit) }
             return try Self.withVariants(request.fetchAll(db), in: db)
+        }
+    }
+
+    private static func request(_ order: TrackOrder) -> QueryInterfaceRequest<Track> {
+        switch order {
+        case .recentlyAdded: Track.order(Columns.addedAt.desc)
+        case .title: Track.order(Columns.title.collating(.localizedCaseInsensitiveCompare))
+        case .artist: Track.order(Columns.artist.collating(.localizedCaseInsensitiveCompare), Columns.title)
         }
     }
 
     public func observeTracks(order: TrackOrder = .recentlyAdded) -> AsyncValueObservation<[LibraryTrack]> {
         ValueObservation
             .tracking { db in
-                let ordering: any SQLOrderingTerm = order == .title ? Columns.title : Columns.addedAt.desc
-                let tracks = try Track.order(ordering).fetchAll(db)
-                return try Self.withVariants(tracks, in: db)
+                try Self.withVariants(Self.request(order).fetchAll(db), in: db)
             }
             .values(in: writer)
     }

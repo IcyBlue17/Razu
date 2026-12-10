@@ -21,8 +21,13 @@ public struct MergedSearchResult: Identifiable, Hashable, Sendable {
     /// The same song on other sources, in priority order.
     public var alternatives: [SearchHit]
 
-    public var id: String { "\(primary.source.id)/\(primary.track.remoteID)" }
-    public var all: [SearchHit] { [primary] + alternatives }
+    public var id: String {
+        "\(primary.source.id)/\(primary.track.remoteID)"
+    }
+
+    public var all: [SearchHit] {
+        [primary] + alternatives
+    }
 }
 
 /// Merges per-source search results into one list.

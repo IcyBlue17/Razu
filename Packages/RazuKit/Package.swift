@@ -11,7 +11,7 @@ import PackageDescription
 //  RazuLocal       Connector for files imported into the app sandbox.
 //  RazuSecrets     Keychain-backed credential store. (Apple only)
 //  RazuPlayback    AVQueuePlayer / ApplicationMusicPlayer engines, audio session, Now Playing. (iOS only)
-//  RazuUI          UIKit screens. Placeholder only until the UI/UX design is settled. (iOS only)
+//  RazuUI          UIKit design system and screens, following docs/design-spec.md. (iOS only)
 //
 // Everything except RazuSecrets, RazuPlayback and RazuUI builds and tests on Linux;
 // those three compile to empty modules there.
@@ -34,6 +34,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
         .package(url: "https://github.com/kishikawakatsumi/KeychainAccess.git", from: "4.2.2"),
+        .package(url: "https://github.com/kean/Nuke.git", from: "12.8.0"),
     ],
     targets: [
         .target(name: "RazuCore"),
@@ -68,6 +69,8 @@ let package = Package(
                 "RazuPlayback",
                 "RazuNetEase",
                 "RazuAppleMusic",
+                "RazuLocal",
+                .product(name: "Nuke", package: "Nuke", condition: .when(platforms: [.iOS])),
             ]
         ),
 
